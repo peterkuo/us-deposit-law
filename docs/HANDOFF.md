@@ -1,41 +1,62 @@
-# us-deposit-law 接手紀錄
+# us-deposit-law 專案交接
+
+## 產品定位與地區分類
+
+- **產品名稱**：50-State Deposit Return Law（slug：`us-deposit-law`）
+- **版本狀態**：`v001 · Beta`（頁首顯示 `v001 · Beta · by TaiOne`；`version.js` 為 `const RELEASE = 'v001';`）
+- **地區分類**：依 `webapp-kit/languages.md` 為 **(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 代碼為 **`US`**。公開清單 `webApps` 投遞資訊與列表列應標記 `data-region="US"`。
+- **介面語系（Beta 期）**：僅提供美國當地英文（`en` / `en-US` 美式英文與法律術語），主頁免設語言選單（符合 R100）。公開清單 `tools/directory-names.json` 已填齊全部 18 語系簡短名稱並註明適用美國地區。
+- **核心功能**：美國 50 州 + DC（共 51 轄區）住宅租屋押金返還法定期限（含 AZ 工作日與 FL/MT/IL/DC 等條件期限）、2×–3× 法定懲罰／沒收扣款權計算，以及可複製／列印 US Letter／下載 `.txt` 的正式州法條催告信（Demand Letter）產生器；100% 本機運作、零上傳、無外部 CDN。
+- **免責與隱私**：結果區下方與「？」說明頁清楚標示「For local informational and estimation purposes only — not formal legal advice」與州法典依據；網址片段僅支援 `#state=XX`，不將姓名、地址或金額納入網址或 GoatCounter 統計。
 
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **查核日期**：2026-12-26
+- **依據規範**：`webapp-kit/AGENTS.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md`、`docs/TASTE.md`
+- **主要裝置**：全裝置（行動裝置單手填寫與複製／分享優先；桌面採左右並排雙欄，並列印 `@media print` 專為 US Letter 最佳化）。
+- **專案例外／暫緩**：
+  - Beta 期介面僅維持美式英文（`en`），轉正移除 `Beta` 標記前須補齊 18 語系說明 UI 與通過 5 角色黑盒假人驗貨（Persona QA）。
+  - 無 Siri 捷徑與多份安裝需求（單一工具即可透過 `Reset` 搭配 4.5s Undo 與匯出 `.txt` 處理多筆案件）。
 
-## 預覽編號
+## 本機預覽、測試與驗證結果
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **預覽與建置**：
+  ```powershell
+  Set-Location C:\projects\webApp\us-deposit-law
+  node tools/prepare-preview.mjs
+  node --test tools/verify.mjs
+  node tools/preview.mjs
+  ```
+- **已通過自動化驗收（2026-12-26，對應最終程式與 `offline.html`）**：
+  - `node tools/prepare-preview.mjs`：`Preview v001`
+  - `node --test tools/verify.mjs`：**19/19 PASS**（含 51 轄區資料完整性、AZ 工作日與 CA 2× 懲罰運算、催告信產製、`offline.html` 單檔無外部連線與授權檢查、`sw.js` 快取一致性、GoatCounter 隱私隔離、`tools/directory-names.json` 18 語驗證、互動控件零孤兒）
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs us-deposit-law --strict`：**PASS（0 error, 0 warn）**
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs us-deposit-law`：**PASS（5/5 gates）**
+  - 無頭 Edge CDP 桌面（`1280×800`）與手機（`390×844`）實測：零水平溢位、零裁切、全可見按鈕中心點 Hit-Test 通過且手機按鈕皆 ≥ `44×44px`、`Load sample dispute` → 切換州別 → `Reset` + `Undo` → `Help` 開關 → `file://` `offline.html` 互動全部正常且 0 `console.error`/`pageerror`。
 
-## 歷史版本
+## GitHub 建倉速率限制與一鍵補推指令
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- **現況**：本機 `main` 分支已完成乾淨建置與驗證並準備提交；但 `webapp-kit/tools/gh-throttle.mjs` 處於 GitHub `createRepository` 次級速率限制冷卻中（`cooldownUntil: 2026-12-26T05:41:21.142Z`，即台灣時間 `2026-12-26 13:41:21`），故依規範保留乾淨本機 commit、不無限重試建倉。
+- **公開目的地**：
+  - 儲存庫：`https://github.com/peterkuo/us-deposit-law`（公開、`main` 根目錄部署 Pages）
+  - 正式網址：`https://peterkuo.github.io/us-deposit-law/`
+  - 公開清單標記：`data-region="US"`（並標示 `Beta`）
+- **冷卻解除後一鍵補推與投遞佇列指令**（於 `2026-12-26T05:41:21Z` / `13:41:21` 之後執行）：
 
-## 正式站瀏覽統計
+```powershell
+node C:\projects\webApp\webapp-kit\tools\gh-throttle.mjs acquire --wait 90 --owner us-deposit-law-dev
+if ($LASTEXITCODE -eq 0) {
+  Set-Location C:\projects\webApp\us-deposit-law
+  gh repo create peterkuo/us-deposit-law --public --source=. --remote=origin --description "50-state (+ DC) US security deposit return deadline lookup, 2x-3x penalty estimator, and Demand Letter generator." --homepage "https://peterkuo.github.io/us-deposit-law/"
+  git push -u origin main
+  gh api -X POST repos/peterkuo/us-deposit-law/pages -f build_type=legacy -f source[branch]=main -f source[path]=/
+  node C:\projects\webApp\webapp-kit\tools\publish-app.mjs us-deposit-law --publish --queue
+}
+```
 
-- 使用 taione 的 GoatCounter，限定正式站 /us-deposit-law/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+> **公關 `webApps` 收錄補充**：因 `us-deposit-law` 為新收錄且屬 (A) 類硬地區限定 + `Beta` 試作版，請 `webApps` 專屬窗口於 `flush` 時確認加上 `data-region="US"`（與 `Beta` 標籤）。
 
-## 共用測試清單
+## 共用測試清單與統計
 
-依 webapp-kit 的 publishing.md 把 us-deposit-law 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- **Local 測試清單**：已透過 `node tools/catalog.mjs --add us-deposit-law "50-State Deposit Return Law"` 登記於 `webapp-kit/catalog.local`（`webApps.html`），推送後再執行 `node tools/catalog.mjs --refresh`。
+- **GoatCounter 瀏覽統計**：已配置為僅在 `https://peterkuo.github.io/us-deposit-law/` 線上可見頂層頁面計數一次（`/us-deposit-law/`），完全排除網址參數、片段與輸入內容。

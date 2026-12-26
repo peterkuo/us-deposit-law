@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="us-deposit-law — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="50-state (+ DC) US security deposit return deadline lookup, 2x–3x statutory penalty estimator, and state-cited Demand Letter generator. 100% local & offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="us-deposit-law">
-  <meta property="og:description" content="us-deposit-law — a simple offline counter for phones, tablets and desktops.">
-  <title>us-deposit-law</title>
+  <meta property="og:title" content="50-State Deposit Return Law (US)">
+  <meta property="og:description" content="Check landlord security deposit return deadlines, statutory 2x–3x penalties, and generate a state-cited formal Demand Letter locally in your browser.">
+  <title>50-State Deposit Return Law</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./states-law.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -26,23 +27,154 @@
 <body>
   <main>
     <header>
-      <strong dir="ltr">us-deposit-law</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="brand-group">
+        <strong dir="ltr">50-State Deposit Return Law</strong>
+        <small class="version-meta" dir="ltr"><span id="version"></span> · Beta · by TaiOne</small>
+      </div>
+      <div class="header-actions">
+        <span class="region-tag" dir="ltr" title="United States residential tenancies">US · 50 States + DC</span>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="toolbar">
+      <p class="subtitle">Check your state’s statutory return deadline, 2×–3× penalty rules, and draft a formal Demand Letter — 100% local, zero data uploaded.</p>
+      <div class="toolbar-btns">
+        <button id="loadSample" type="button" class="btn-subtle">Load sample dispute</button>
+        <button id="resetForm" type="button" class="btn-subtle">Reset</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="lookupHeading">
+        <h2 id="lookupHeading" class="panel-title">1. Move-Out &amp; Deposit Facts</h2>
+        <div class="field-grid">
+          <label class="field field-span2">
+            <span>State / Jurisdiction</span>
+            <select id="stateSelect"></select>
+          </label>
+          <label class="field">
+            <span>Move-out / Keys Returned</span>
+            <input id="moveOutDate" type="date">
+          </label>
+          <label class="field">
+            <span>Deposit Paid ($)</span>
+            <input id="depositPaid" type="number" min="0" step="0.01" inputmode="decimal" placeholder="2500">
+          </label>
+          <label class="field">
+            <span>Amount Returned ($)</span>
+            <input id="amountReturned" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+          </label>
+          <label class="field">
+            <span>Itemized Statement</span>
+            <select id="statementStatus">
+              <option value="none">Not received</option>
+              <option value="late">Received after deadline</option>
+              <option value="disputed">Received, deductions disputed</option>
+            </select>
+          </label>
+          <label class="field field-span2">
+            <span>Forwarding Address Provided?</span>
+            <select id="forwardingStatus">
+              <option value="yes">Yes — provided in writing</option>
+              <option value="no">No — not yet provided in writing</option>
+            </select>
+          </label>
+        </div>
+
+        <article id="lawCard" class="law-card" aria-live="polite">
+          <div class="law-top">
+            <span id="statusBadge" class="status-badge">DEADLINE PENDING</span>
+            <span id="statuteCite" class="statute-cite"></span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span class="kpi-label">Return Deadline</span>
+              <strong id="deadlineDate" class="kpi-value tabular">—</strong>
+              <small id="deadlineWindow" class="kpi-sub"></small>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Unreturned Balance</span>
+              <strong id="unreturnedBalance" class="kpi-value tabular">$0.00</strong>
+              <small id="balanceNote" class="kpi-sub"></small>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Max Statutory Claim</span>
+              <strong id="maxClaim" class="kpi-value tabular">$0.00</strong>
+              <small id="penaltyRule" class="kpi-sub"></small>
+            </div>
+          </div>
+          <p id="penaltyDetail" class="law-note"></p>
+          <p id="forwardingAlert" class="law-alert" hidden></p>
+          <p id="stateNote" class="law-subnote"></p>
+        </article>
+      </section>
+
+      <section class="panel" aria-labelledby="letterHeading">
+        <div class="panel-head">
+          <h2 id="letterHeading" class="panel-title">2. State-Cited Demand Letter</h2>
+          <span class="letter-tag">US Letter · Print-Ready</span>
+        </div>
+
+        <details id="letterDetails" class="details-box" open>
+          <summary>Customize Names &amp; Addresses (Optional)</summary>
+          <div class="field-grid compact">
+            <label class="field">
+              <span>Your Name (Tenant)</span>
+              <input id="tenantName" type="text" autocomplete="name" placeholder="Jordan Taylor">
+            </label>
+            <label class="field">
+              <span>Landlord / Manager</span>
+              <input id="landlordName" type="text" placeholder="Oakridge Property Management">
+            </label>
+            <label class="field field-span2">
+              <span>Rental Property Address</span>
+              <input id="propertyAddress" type="text" placeholder="1420 Maple Ave, Apt 4B, City, ST 00000">
+            </label>
+            <label class="field field-span2">
+              <span>Forwarding Mailing Address</span>
+              <input id="forwardingAddress" type="text" placeholder="890 Pine St, Apt 2A, City, ST 00000">
+            </label>
+            <label class="field">
+              <span>Response Window</span>
+              <select id="cureWindow">
+                <option value="7 calendar days">7 calendar days</option>
+                <option value="10 business days" selected>10 business days</option>
+                <option value="14 calendar days">14 calendar days</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Disputed Claim Note (if any)</span>
+              <input id="disputeReason" type="text" placeholder="Normal wear and tear / missing receipts">
+            </label>
+          </div>
+        </details>
+
+        <pre id="letterPreview" class="letter-paper" aria-label="Generated formal demand letter"></pre>
+
+        <div class="action-bar">
+          <button id="copyLetter" type="button" class="btn-primary">Copy Demand Letter</button>
+          <button id="printLetter" type="button" class="btn-secondary">Print / Save PDF</button>
+          <button id="downloadLetter" type="button" class="btn-secondary">Download .txt</button>
+          <button id="shareResult" type="button" class="btn-secondary">Share</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="legal-disclaimer">
+      <strong>Not Legal Advice:</strong> For local informational and estimation purposes only — not formal legal or tax advice. Statutory deadlines and penalty multipliers reflect state residential codes summarized through 2025/2026 sessions; city or county rent-control ordinances may impose stricter deadlines and higher penalties.
+    </p>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <p><strong>US Scope (50 States + DC):</strong> Designed specifically for United States residential security deposit laws (region <code>US</code>). Statutory summaries cite state codes (e.g., Cal. Civ. Code § 1950.5, N.Y. GOL § 7-108, Tex. Prop. Code Ch. 92, Mass. Gen. Laws ch. 186 § 15B).</p>
+    <p><strong>1. Check your deadline:</strong> Pick your state and move-out date to see the exact statutory return date, business-day vs. calendar-day rule, and 2×–3× penalty eligibility.</p>
+    <p><strong>2. Send a formal Demand Letter:</strong> Customize names and addresses (optional — bracketed placeholders remain ready to edit), then <strong>Copy</strong>, <strong>Print / Save PDF</strong>, or <strong>Download .txt</strong>. Courts often expect proof of written demand via USPS Certified Mail.</p>
+    <p><strong>Privacy &amp; Disclaimer:</strong> All calculations and letter text stay 100% in your browser. Nothing is uploaded, and shared links never include personal names, addresses, or dollar disputes. <strong>For local estimation only — not formal legal advice.</strong></p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -72,6 +204,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden>Undo</button>
+  </div>
 </body>
 </html>

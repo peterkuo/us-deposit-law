@@ -1,12 +1,12 @@
 {
-  "name": "us-deposit-law",
-  "short_name": "us-deposit-law",
-  "lang": "en",
+  "name": "50-State Deposit Return Law",
+  "short_name": "Deposit Law",
+  "lang": "en-US",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f4f2ec",
+  "theme_color": "#f4f2ec",
   "icons": [
     {
       "src": "./icons/app-192.png",
