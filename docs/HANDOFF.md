@@ -60,3 +60,11 @@ if ($LASTEXITCODE -eq 0) {
 
 - **Local 測試清單**：已透過 `node tools/catalog.mjs --add us-deposit-law "50-State Deposit Return Law"` 登記於 `webapp-kit/catalog.local`（`webApps.html`），推送後再執行 `node tools/catalog.mjs --refresh`。
 - **GoatCounter 瀏覽統計**：已配置為僅在 `https://peterkuo.github.io/us-deposit-law/` 線上可見頂層頁面計數一次（`/us-deposit-law/`），完全排除網址參數、片段與輸入內容。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T08:55:00.257Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/us-deposit-law（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/us-deposit-law/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs us-deposit-law --sync --queue` 投遞至 `webApps` 待合批收錄。
