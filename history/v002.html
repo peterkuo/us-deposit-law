@@ -1,0 +1,1786 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="50-state (+ DC) US security deposit return deadline lookup, 2x–3x statutory penalty estimator, and state-cited Demand Letter generator. 100% local & offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="50-State Deposit Return Law (US)">
+  <meta property="og:description" content="Check landlord security deposit return deadlines, statutory 2x–3x penalties, and generate a state-cited formal Demand Letter locally in your browser.">
+  <title>50-State Deposit Return Law</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f2ec;
+  --surface: #fffef9;
+  --surface-alt: #f9f7f2;
+  --ink: #1f2a24;
+  --muted: #546159;
+  --accent: #2c4a3e;
+  --accent-ink: #ffffff;
+  --warn: #8c3b2b;
+  --warn-bg: #f9ece8;
+  --ok: #25523b;
+  --ok-bg: #e9f2ec;
+  --line: #dcd8ce;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.brand-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.brand-group strong {
+  font-size: clamp(1.12rem, 2.2vw, 1.35rem);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.version-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.region-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover { border-color: #bab5a8; }
+button:active { filter: brightness(0.94); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  font-weight: 700;
+  background: #e7e4da;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+  max-width: 46rem;
+}
+.toolbar-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-subtle {
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  background: #eae7de;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 880px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.panel-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.letter-tag {
+  font-size: 0.78rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+@media (max-width: 520px) {
+  .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .field-span2 { grid-column: auto !important; }
+}
+.field-span2 { grid-column: span 2; }
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.field span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.field input, .field select {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border: 1px solid #cfcabe;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.96rem;
+}
+.field input[type="number"] { font-variant-numeric: tabular-nums; }
+
+.law-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+.law-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  background: #e7e4da;
+  color: var(--ink);
+}
+.status-badge.overdue { background: var(--warn-bg); color: var(--warn); border: 1px solid #e2bdb4; }
+.status-badge.upcoming { background: var(--ok-bg); color: var(--ok); border: 1px solid #bfd6c7; }
+.statute-cite {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.kpi-value {
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+.law-note, .law-subnote, .law-alert {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.48;
+}
+.law-subnote { color: var(--muted); }
+.law-alert {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid #e2bdb4;
+  font-weight: 500;
+}
+.law-alert[hidden] { display: none; }
+
+.details-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+}
+.details-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.details-box[open] summary { margin-bottom: 10px; }
+.compact { gap: 8px 10px; }
+
+.letter-paper {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #d5d0c4;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #191d1a;
+  font: 0.9rem/1.58 ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 29rem;
+  overflow: auto;
+  user-select: text;
+}
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn-primary {
+  flex: 1 1 11rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.btn-secondary {
+  flex: 0 1 auto;
+  background: #eae7de;
+  color: var(--ink);
+  font-weight: 500;
+}
+.legal-disclaimer {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.5;
+  padding: 8px 4px;
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #20282355; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+h2 { margin: 0; }
+h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+p { margin-top: 0.25rem; }
+#close { width: var(--tap-min); height: var(--tap-min); padding: 0; font-size: 1.25rem; background: #eae7de; }
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; background: #eae7de; font-weight: 600; overflow-wrap: anywhere; }
+footer { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; font-size: 0.92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: #eae7de; overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: #eae7de; text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1; pointer-events: auto; }
+#toastUndo {
+  min-width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #ffffff55;
+  border-radius: 999px;
+  background: #ffffff22;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+#toastUndo[hidden] { display: none; }
+
+@media print {
+  @page { size: letter; margin: 0.75in; }
+  body { background: #ffffff; padding: 0; display: block; }
+  header, .toolbar, .workspace > section:first-child, .panel-head, .details-box, .action-bar, .legal-disclaimer, dialog, #toast {
+    display: none !important;
+  }
+  main, .workspace, .panel {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: #ffffff;
+  }
+  .letter-paper {
+    border: 0;
+    padding: 0;
+    max-height: none;
+    overflow: visible;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-group">
+        <strong dir="ltr">50-State Deposit Return Law</strong>
+        <small class="version-meta" dir="ltr"><span id="version"></span> · Beta · by TaiOne</small>
+      </div>
+      <div class="header-actions">
+        <span class="region-tag" dir="ltr" title="United States residential tenancies">US · 50 States + DC</span>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <p class="subtitle">Check your state’s statutory return deadline, 2×–3× penalty rules, and draft a formal Demand Letter — 100% local, zero data uploaded.</p>
+      <div class="toolbar-btns">
+        <button id="loadSample" type="button" class="btn-subtle">Load sample dispute</button>
+        <button id="resetForm" type="button" class="btn-subtle">Reset</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="lookupHeading">
+        <h2 id="lookupHeading" class="panel-title">1. Move-Out &amp; Deposit Facts</h2>
+        <div class="field-grid">
+          <label class="field field-span2">
+            <span>State / Jurisdiction</span>
+            <select id="stateSelect"></select>
+          </label>
+          <label class="field">
+            <span>Move-out / Keys Returned</span>
+            <input id="moveOutDate" type="date">
+          </label>
+          <label class="field">
+            <span>Deposit Paid ($)</span>
+            <input id="depositPaid" type="number" min="0" step="0.01" inputmode="decimal" placeholder="2500">
+          </label>
+          <label class="field">
+            <span>Amount Returned ($)</span>
+            <input id="amountReturned" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+          </label>
+          <label class="field">
+            <span>Itemized Statement</span>
+            <select id="statementStatus">
+              <option value="none">Not received</option>
+              <option value="late">Received after deadline</option>
+              <option value="disputed">Received, deductions disputed</option>
+            </select>
+          </label>
+          <label class="field field-span2">
+            <span>Forwarding Address Provided?</span>
+            <select id="forwardingStatus">
+              <option value="yes">Yes — provided in writing</option>
+              <option value="no">No — not yet provided in writing</option>
+            </select>
+          </label>
+        </div>
+
+        <article id="lawCard" class="law-card" aria-live="polite">
+          <div class="law-top">
+            <span id="statusBadge" class="status-badge">DEADLINE PENDING</span>
+            <span id="statuteCite" class="statute-cite"></span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span class="kpi-label">Return Deadline</span>
+              <strong id="deadlineDate" class="kpi-value tabular">—</strong>
+              <small id="deadlineWindow" class="kpi-sub"></small>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Unreturned Balance</span>
+              <strong id="unreturnedBalance" class="kpi-value tabular">$0.00</strong>
+              <small id="balanceNote" class="kpi-sub"></small>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Max Statutory Claim</span>
+              <strong id="maxClaim" class="kpi-value tabular">$0.00</strong>
+              <small id="penaltyRule" class="kpi-sub"></small>
+            </div>
+          </div>
+          <p id="penaltyDetail" class="law-note"></p>
+          <p id="forwardingAlert" class="law-alert" hidden></p>
+          <p id="stateNote" class="law-subnote"></p>
+        </article>
+      </section>
+
+      <section class="panel" aria-labelledby="letterHeading">
+        <div class="panel-head">
+          <h2 id="letterHeading" class="panel-title">2. State-Cited Demand Letter</h2>
+          <span class="letter-tag">US Letter · Print-Ready</span>
+        </div>
+
+        <details id="letterDetails" class="details-box" open>
+          <summary>Customize Names &amp; Addresses (Optional)</summary>
+          <div class="field-grid compact">
+            <label class="field">
+              <span>Your Name (Tenant)</span>
+              <input id="tenantName" type="text" autocomplete="name" placeholder="Jordan Taylor">
+            </label>
+            <label class="field">
+              <span>Landlord / Manager</span>
+              <input id="landlordName" type="text" placeholder="Oakridge Property Management">
+            </label>
+            <label class="field field-span2">
+              <span>Rental Property Address</span>
+              <input id="propertyAddress" type="text" placeholder="1420 Maple Ave, Apt 4B, City, ST 00000">
+            </label>
+            <label class="field field-span2">
+              <span>Forwarding Mailing Address</span>
+              <input id="forwardingAddress" type="text" placeholder="890 Pine St, Apt 2A, City, ST 00000">
+            </label>
+            <label class="field">
+              <span>Response Window</span>
+              <select id="cureWindow">
+                <option value="7 calendar days">7 calendar days</option>
+                <option value="10 business days" selected>10 business days</option>
+                <option value="14 calendar days">14 calendar days</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Disputed Claim Note (if any)</span>
+              <input id="disputeReason" type="text" placeholder="Normal wear and tear / missing receipts">
+            </label>
+          </div>
+        </details>
+
+        <pre id="letterPreview" class="letter-paper" aria-label="Generated formal demand letter"></pre>
+
+        <div class="action-bar">
+          <button id="copyLetter" type="button" class="btn-primary">Copy Demand Letter</button>
+          <button id="printLetter" type="button" class="btn-secondary">Print / Save PDF</button>
+          <button id="downloadLetter" type="button" class="btn-secondary">Download .txt</button>
+          <button id="shareResult" type="button" class="btn-secondary">Share</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="legal-disclaimer">
+      <strong>Not Legal Advice:</strong> For local informational and estimation purposes only — not formal legal or tax advice. Statutory deadlines and penalty multipliers reflect state residential codes summarized through 2025/2026 sessions; city or county rent-control ordinances may impose stricter deadlines and higher penalties.
+    </p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <p><strong>US Scope (50 States + DC):</strong> Designed specifically for United States residential security deposit laws (region <code>US</code>). Statutory summaries cite state codes (e.g., Cal. Civ. Code § 1950.5, N.Y. GOL § 7-108, Tex. Prop. Code Ch. 92, Mass. Gen. Laws ch. 186 § 15B).</p>
+    <p><strong>1. Check your deadline:</strong> Pick your state and move-out date to see the exact statutory return date, business-day vs. calendar-day rule, and 2×–3× penalty eligibility.</p>
+    <p><strong>2. Send a formal Demand Letter:</strong> Customize names and addresses (optional — bracketed placeholders remain ready to edit), then <strong>Copy</strong>, <strong>Print / Save PDF</strong>, or <strong>Download .txt</strong>. Courts often expect proof of written demand via USPS Certified Mail.</p>
+    <p><strong>Privacy &amp; Disclaimer:</strong> All calculations and letter text stay 100% in your browser. Nothing is uploaded, and shared links never include personal names, addresses, or dollar disputes. <strong>For local estimation only — not formal legal advice.</strong></p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-deposit-law&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+// US English UI dictionary (A-class hard-region US tool, Beta v001).
+const messages = {
+  "en": {
+    "name": "English (US)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const base = String(tag).toLowerCase().replaceAll('_', '-').split('-')[0];
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage() {
+  return 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// 50 US States + District of Columbia residential security deposit return statutes.
+// Verified against state statutory codes through 2025/2026 legislative sessions.
+// Local municipal ordinances (e.g., Chicago, Seattle, NYC, SF, LA) may impose stricter rules.
+
+const STATES_LAW = [
+  {
+    code: 'AL', name: 'Alabama', days: 60, dayType: 'calendar',
+    deadlineRule: '60 calendar days after termination and delivery of possession',
+    statute: 'Ala. Code § 35-9A-201',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Up to 2× amount wrongfully withheld',
+    penaltySummary: 'Failure to return the deposit or an itemized list within 60 days entitles the tenant to double the amount wrongfully withheld.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide a valid forwarding address; if mail is returned undeliverable and unclaimed for 90 days, the landlord may keep it.'
+  },
+  {
+    code: 'AK', name: 'Alaska', days: 14, altDays: 30, dayType: 'calendar',
+    deadlineRule: '14 days (with proper termination notice) or 30 days (otherwise)',
+    statute: 'Alaska Stat. §§ 34.03.070, 34.03.120',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Up to 2× amount wrongfully withheld',
+    penaltySummary: 'Willful failure to return or itemize within the deadline makes the landlord liable for up to twice the amount wrongfully withheld.',
+    forwardingRequired: true,
+    notes: '14-day clock applies when the tenant gave proper notice to terminate; 30 days applies if tenant left without proper notice.'
+  },
+  {
+    code: 'AZ', name: 'Arizona', days: 14, dayType: 'business',
+    deadlineRule: '14 business days (excluding Saturdays, Sundays, and legal holidays)',
+    statute: 'Ariz. Rev. Stat. § 33-1321(D)',
+    totalMultiplier: 3, flatBonus: 0, extraMultiplier: 2,
+    penaltyLabel: 'Balance due + up to 2× wrongfully withheld',
+    penaltySummary: 'If the landlord fails to comply within 14 business days, the tenant may recover the property/money due plus damages equal to twice the amount wrongfully withheld.',
+    forwardingRequired: true,
+    notes: 'Tenant must make a demand and provide a forwarding address; deadline is counted in business days, not calendar days.'
+  },
+  {
+    code: 'AR', name: 'Arkansas', days: 60, dayType: 'calendar',
+    deadlineRule: '60 calendar days after termination of tenancy and delivery of possession',
+    statute: 'Ark. Code Ann. §§ 18-16-305, 18-16-306',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Up to 2× amount wrongfully withheld + fees',
+    penaltySummary: 'If the landlord fails to comply within 60 days, the tenant may recover up to twice the withheld deposit, plus court costs and reasonable attorney fees.',
+    forwardingRequired: true,
+    notes: 'Applies to landlords owning 6 or more dwelling units (or managing properties for others).'
+  },
+  {
+    code: 'CA', name: 'California', days: 21, dayType: 'calendar',
+    deadlineRule: '21 calendar days after tenant vacates',
+    statute: 'Cal. Civ. Code § 1950.5',
+    totalMultiplier: 3, flatBonus: 0, extraMultiplier: 2,
+    penaltyLabel: 'Actual balance + up to 2× deposit (bad faith)',
+    penaltySummary: 'Bad-faith retention subjects the landlord to statutory damages of up to twice the total security deposit, in addition to actual damages.',
+    forwardingRequired: false,
+    notes: 'For deductions over $125, landlord must include itemized receipts/invoices; AB 2801 also governs move-out photo documentation.'
+  },
+  {
+    code: 'CO', name: 'Colorado', days: 30, altDays: 60, dayType: 'calendar',
+    deadlineRule: '30 days (up to 60 days only if expressly stated in the lease)',
+    statute: 'Colo. Rev. Stat. § 38-12-103 (incl. HB25-1249)',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: '3× amount wrongfully withheld + attorney fees',
+    penaltySummary: 'Willful or wrongful retention makes the landlord liable for treble (3×) the withheld portion, plus reasonable attorney fees and court costs.',
+    forwardingRequired: false,
+    notes: 'Under HB25-1249, deposits are held in trust; retaining ≥125% of actual damages creates a presumption of bad faith. Send a 7-day notice before suing.'
+  },
+  {
+    code: 'CT', name: 'Connecticut', days: 21, dayType: 'calendar',
+    deadlineRule: '21 days after termination (or 15 days after forwarding address, whichever is later)',
+    statute: 'Conn. Gen. Stat. § 47a-21',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: '2× deposit + accrued statutory interest',
+    penaltySummary: 'Failure to return the deposit and accrued interest (or itemized statement) within the statutory deadline exposes the landlord to double damages.',
+    forwardingRequired: true,
+    notes: 'Deadline was shortened from 30 days to 21 days in Oct 2023. Landlords must also pay annual statutory interest.'
+  },
+  {
+    code: 'DE', name: 'Delaware', days: 20, dayType: 'calendar',
+    deadlineRule: '20 calendar days after termination of the rental agreement',
+    statute: '25 Del. C. § 5514',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: '2× amount wrongfully withheld',
+    penaltySummary: 'Failure to remit the deposit or itemized list within 20 days entitles the tenant to double the amount wrongfully withheld.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide a forwarding address; failure to provide one relieves the landlord of the 2× penalty if notice is sent to the last known address.'
+  },
+  {
+    code: 'DC', name: 'District of Columbia', days: 45, altDays: 75, dayType: 'calendar',
+    deadlineRule: '45 days to refund or give intent-to-withhold notice (+30 days to itemize)',
+    statute: '14 DCMR § 309; D.C. Code § 42-3502.17',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + up to 3× withheld (bad faith)',
+    penaltySummary: 'Missing the 45-day notice forfeits all withholding rights; bad-faith retention triggers treble (3×) damages plus accrued interest.',
+    forwardingRequired: false,
+    notes: 'Tenancies lasting 12+ months accrue annual interest. Notice must be delivered personally or by certified mail.'
+  },
+  {
+    code: 'FL', name: 'Florida', days: 15, altDays: 30, dayType: 'calendar',
+    deadlineRule: '15 days (no deductions) or 30 days (certified-mail notice of claim)',
+    statute: 'Fla. Stat. § 83.49(3)',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Forfeiture of claim + court costs & attorney fees',
+    penaltySummary: 'Failure to send the 30-day certified-mail notice forfeits the landlord’s right to impose any claim on the deposit; prevailing party recovers attorney fees.',
+    forwardingRequired: true,
+    notes: 'If landlord sends a 30-day notice, tenant has 15 days from receipt to object in writing. No cash multiplier, but 100% forfeiture applies.'
+  },
+  {
+    code: 'GA', name: 'Georgia', days: 30, dayType: 'calendar',
+    deadlineRule: '30 calendar days after termination and surrender of premises',
+    statute: 'O.C.G.A. §§ 44-7-34, 44-7-35',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + up to 3× withheld + attorney fees',
+    penaltySummary: 'Failure to follow move-out inspection and 30-day statement rules forfeits withholding rights; bad-faith failure triggers treble damages plus attorney fees.',
+    forwardingRequired: true,
+    notes: 'Landlords with 10+ units (or using a management agent) must follow strict move-in/move-out inspection list procedures.'
+  },
+  {
+    code: 'HI', name: 'Hawaii', days: 14, dayType: 'calendar',
+    deadlineRule: '14 calendar days after termination of the rental agreement',
+    statute: 'Haw. Rev. Stat. § 521-44',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + up to 3× wrongfully retained (willful)',
+    penaltySummary: 'Missing the 14-day deadline forfeits all retention rights; willful wrongful retention allows up to treble (3×) damages plus court costs.',
+    forwardingRequired: false,
+    notes: 'Landlord must attach copies of repair receipts or written estimates for any deductions.'
+  },
+  {
+    code: 'ID', name: 'Idaho', days: 21, altDays: 30, dayType: 'calendar',
+    deadlineRule: '21 days (up to 30 days if specified in the lease)',
+    statute: 'Idaho Code § 6-321',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: 'Up to 3× wrongfully withheld (after 3-day notice)',
+    penaltySummary: 'Under Idaho Code § 6-321 / § 6-320, failure to refund or itemize allows treble damages in court if landlord fails to cure after written notice.',
+    forwardingRequired: false,
+    notes: 'Tenants are advised to send a formal written demand giving 3 days to cure before filing in small claims court.'
+  },
+  {
+    code: 'IL', name: 'Illinois', days: 30, altDays: 45, dayType: 'calendar',
+    deadlineRule: '30 days to send itemized damages; 45 days max to refund',
+    statute: '765 ILCS 710/1',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: '2× security deposit + court costs & attorney fees',
+    penaltySummary: 'For covered properties (5+ units), refusing to supply the itemized statement or refund in bad faith triggers 2× the deposit plus fees.',
+    forwardingRequired: false,
+    notes: 'Statewide statute applies to buildings with 5+ units; Chicago (RLTO) and Evanston have stricter local ordinances covering smaller buildings too.'
+  },
+  {
+    code: 'IN', name: 'Indiana', days: 45, dayType: 'calendar',
+    deadlineRule: '45 days after termination and delivery of forwarding address',
+    statute: 'Ind. Code §§ 32-31-3-12 to 32-31-3-16',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Full deposit + court costs & attorney fees',
+    penaltySummary: 'Missing the 45-day deadline constitutes an agreement that no damages are due; tenant recovers the full deposit plus reasonable attorney fees.',
+    forwardingRequired: true,
+    notes: 'The 45-day clock does not start until the tenant supplies a written forwarding address.'
+  },
+  {
+    code: 'IA', name: 'Iowa', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination and receipt of mailing address',
+    statute: 'Iowa Code § 562A.12',
+    totalMultiplier: 1, flatBonus: 200,
+    penaltyLabel: 'Forfeiture + up to $200 punitive (bad faith) + fees',
+    penaltySummary: 'Missing the 30-day deadline forfeits all right to withhold; bad-faith retention adds up to $200 in punitive damages plus attorney fees.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide a mailing address or delivery instructions within 1 year of lease termination.'
+  },
+  {
+    code: 'KS', name: 'Kansas', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination and demand (14 days to determine deductions)',
+    statute: 'Kan. Stat. Ann. § 58-2550',
+    totalMultiplier: 2.5, flatBonus: 0, extraMultiplier: 1.5,
+    penaltyLabel: 'Balance due + 1.5× amount wrongfully withheld',
+    penaltySummary: 'Failure to comply allows the tenant to recover the deposit due plus damages equal to 1.5 times the amount wrongfully withheld.',
+    forwardingRequired: false,
+    notes: 'Landlord has 14 days to calculate deductions and must mail the balance/itemization within 30 days after termination and demand.'
+  },
+  {
+    code: 'KY', name: 'Kentucky', days: 30, altDays: 60, dayType: 'calendar',
+    deadlineRule: '30 days to give notice of deductions; 60 days if unclaimed after notice',
+    statute: 'Ky. Rev. Stat. Ann. § 383.580',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Forfeiture of right to withhold any portion',
+    penaltySummary: 'If the landlord fails to provide a proper move-in/move-out list and separate escrow notice, they forfeit the right to retain any part of the deposit.',
+    forwardingRequired: true,
+    notes: 'URLTA applies in adopting counties/cities (including Louisville/Lexington); landlord must notify tenant of last-known balance and wait 60 days if unclaimed.'
+  },
+  {
+    code: 'LA', name: 'Louisiana', days: 30, dayType: 'calendar',
+    deadlineRule: '1 month (30 days) after lease termination and forwarding address',
+    statute: 'La. Rev. Stat. §§ 9:3251–9:3253',
+    totalMultiplier: 2, flatBonus: 300,
+    penaltyLabel: 'Up to $300 or 2× wrongfully withheld (whichever is greater) + fees',
+    penaltySummary: 'Willful failure to return or itemize within 30 days after written demand makes the landlord liable for actual damages plus $300 or 2× the withheld amount.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide a forwarding address; attorney fees and court costs are recoverable.'
+  },
+  {
+    code: 'ME', name: 'Maine', days: 30, altDays: 21, dayType: 'calendar',
+    deadlineRule: '30 days (written lease) or 21 days (tenancy at will)',
+    statute: '14 M.R.S. §§ 6033, 6034',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + 2× wrongfully withheld + attorney fees',
+    penaltySummary: 'Missing the deadline forfeits the landlord’s right to retain any deposit; wrongful retention after a 7-day notice triggers double damages plus attorney fees.',
+    forwardingRequired: false,
+    notes: 'Send a written 7-day notice of intent to file suit to unlock the mandatory double-damages presumption.'
+  },
+  {
+    code: 'MD', name: 'Maryland', days: 45, dayType: 'calendar',
+    deadlineRule: '45 days after end of tenancy',
+    statute: 'Md. Code, Real Prop. § 8-203',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: 'Up to 3× amount wrongfully withheld + attorney fees',
+    penaltySummary: 'Withholding any portion without a reasonable basis makes the landlord liable for up to threefold (3×) the withheld amount plus reasonable attorney fees.',
+    forwardingRequired: true,
+    notes: 'Deposits accrue statutory interest (1.5% or US Treasury rate per statute) on tenancies over 6 months; list must be sent by first-class mail.'
+  },
+  {
+    code: 'MA', name: 'Massachusetts', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of tenancy or occupancy',
+    statute: 'Mass. Gen. Laws ch. 186, § 15B',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: 'Mandatory 3× deposit + 5% interest + attorney fees',
+    penaltySummary: 'Failure to return the deposit or sworn itemized list (with receipts) within 30 days triggers mandatory treble (3×) damages, 5% interest, and legal fees.',
+    forwardingRequired: false,
+    notes: 'One of the strictest tenant-protection statutes in the US; itemized deductions must be signed under the pains and penalties of perjury.'
+  },
+  {
+    code: 'MI', name: 'Michigan', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of occupancy',
+    statute: 'Mich. Comp. Laws §§ 554.609, 554.613',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + 2× amount wrongfully retained',
+    penaltySummary: 'Failure to mail an itemized list within 30 days waives all claims to damages; failing to sue or refund within 45 days triggers double damages.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide forwarding address within 4 days of move-out and respond to any itemized list within 7 days of receipt.'
+  },
+  {
+    code: 'MN', name: 'Minnesota', days: 21, dayType: 'calendar',
+    deadlineRule: '21 days (3 weeks) after end of tenancy and receipt of forwarding address',
+    statute: 'Minn. Stat. § 504B.178',
+    totalMultiplier: 2, flatBonus: 500,
+    penaltyLabel: '2× amount wrongfully withheld + up to $500 bad-faith penalty',
+    penaltySummary: 'Failure to return or explain deductions within 21 days triggers double the withheld amount plus interest, and up to $500 for bad faith.',
+    forwardingRequired: true,
+    notes: 'Deposits earn 1% simple annual interest. Bad faith is presumed if the landlord fails to return the deposit or send reasons within 2 weeks after suit is filed.'
+  },
+  {
+    code: 'MS', name: 'Mississippi', days: 45, dayType: 'calendar',
+    deadlineRule: '45 days after termination of tenancy, surrender, and demand',
+    statute: 'Miss. Code Ann. § 89-8-21',
+    totalMultiplier: 1, flatBonus: 200,
+    penaltyLabel: 'Actual balance + up to $200 statutory damages',
+    penaltySummary: 'Willful failure to comply with the 45-day deadline entitles the tenant to the refund due plus up to $200 in statutory damages.',
+    forwardingRequired: true,
+    notes: 'Tenant should make a written demand and supply a forwarding address upon move-out.'
+  },
+  {
+    code: 'MO', name: 'Missouri', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of tenancy',
+    statute: 'Mo. Rev. Stat. § 535.300',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Up to 2× amount wrongfully withheld',
+    penaltySummary: 'Wrongful withholding entitles the tenant to recover up to twice the amount wrongfully withheld.',
+    forwardingRequired: false,
+    notes: 'Landlord must provide reasonable notice of the move-out inspection time and allow the tenant to attend.'
+  },
+  {
+    code: 'MT', name: 'Montana', days: 30, altDays: 10, dayType: 'calendar',
+    deadlineRule: '10 days (no deductions) or 30 days (with itemized deductions)',
+    statute: 'Mont. Code Ann. §§ 70-25-202, 70-25-204',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Forfeiture of deduction rights + attorney fees',
+    penaltySummary: 'Failure to provide a written list within 30 days forfeits the landlord’s right to deduct any damages; prevailing party may recover attorney fees.',
+    forwardingRequired: true,
+    notes: 'If deductions are solely for cleaning, landlord must give 24-hour notice and allow the tenant to complete the cleaning first.'
+  },
+  {
+    code: 'NE', name: 'Nebraska', days: 14, dayType: 'calendar',
+    deadlineRule: '14 days after termination of tenancy and demand',
+    statute: 'Neb. Rev. Stat. § 76-1416',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Balance due + lesser of 1 month rent or 2× deposit (willful) + fees',
+    penaltySummary: 'If failure is willful and not in good faith, tenant recovers the deposit plus liquidated damages (lesser of 1 month’s rent or 2× deposit) and attorney fees.',
+    forwardingRequired: true,
+    notes: 'Tenant should make written demand and supply a forwarding address.'
+  },
+  {
+    code: 'NV', name: 'Nevada', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of tenancy and surrender',
+    statute: 'Nev. Rev. Stat. § 118A.242',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Balance due + up to 1× deposit additional (2× total)',
+    penaltySummary: 'Failure or refusal to return or itemize within 30 days makes the landlord liable for the principal plus up to an equal amount in statutory damages.',
+    forwardingRequired: true,
+    notes: 'Landlord must mail the itemized accounting to the tenant’s forwarding address (or last known address if none provided).'
+  },
+  {
+    code: 'NH', name: 'New Hampshire', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of tenancy',
+    statute: 'N.H. Rev. Stat. Ann. §§ 540-A:7, 540-A:8',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: '2× security deposit + interest + court costs',
+    penaltySummary: 'Failure to return the deposit or itemized list within 30 days makes the landlord liable for twice the deposit amount plus interest and costs.',
+    forwardingRequired: true,
+    notes: 'Applies to landlords renting 6+ units (or using an agent). Tenancies ≥1 year accrue interest.'
+  },
+  {
+    code: 'NJ', name: 'New Jersey', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of the lease',
+    statute: 'N.J. Stat. Ann. § 46:8-21.1',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: '2× net amount wrongfully withheld + attorney fees',
+    penaltySummary: 'Failure to return the deposit with accrued interest and itemized deductions within 30 days triggers mandatory double damages plus full court costs and attorney fees.',
+    forwardingRequired: true,
+    notes: 'Owner-occupied buildings with 2 or fewer rental units are exempt unless the tenant serves a 30-day written notice invoking the Act.'
+  },
+  {
+    code: 'NM', name: 'New Mexico', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of residency or departure',
+    statute: 'N.M. Stat. Ann. § 47-8-18',
+    totalMultiplier: 1, flatBonus: 250,
+    penaltyLabel: 'Forfeiture + $250 civil penalty + attorney fees',
+    penaltySummary: 'Missing the 30-day deadline forfeits all withholding rights; bad-faith retention triggers a $250 statutory penalty plus court costs and attorney fees.',
+    forwardingRequired: false,
+    notes: 'Deposits exceeding 1 month’s rent on a 1+ year lease accrue annual interest.'
+  },
+  {
+    code: 'NY', name: 'New York', days: 14, dayType: 'calendar',
+    deadlineRule: '14 calendar days after tenant vacates',
+    statute: 'N.Y. Gen. Oblig. Law § 7-108(1-a)',
+    totalMultiplier: 3, flatBonus: 0, extraMultiplier: 2,
+    penaltyLabel: 'Forfeiture + up to 2× deposit punitive (willful)',
+    penaltySummary: 'Failure to provide an itemized statement and refund within 14 days forfeits any right to retain the deposit; willful violations allow punitive damages up to 2× the deposit.',
+    forwardingRequired: false,
+    notes: 'Enacted under HSTPA 2019 for non-rent-stabilized units; tenant also has the right to a pre-move-out walkthrough inspection.'
+  },
+  {
+    code: 'NC', name: 'North Carolina', days: 30, altDays: 60, dayType: 'calendar',
+    deadlineRule: '30 days (may send interim notice extending up to 60 days max)',
+    statute: 'N.C. Gen. Stat. §§ 42-52, 42-55',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Forfeiture of retention rights + attorney fees (willful)',
+    penaltySummary: 'Failure to provide an accounting within 30 days (or 60 with interim notice) forfeits all right to withhold; willful failure triggers attorney fees.',
+    forwardingRequired: true,
+    notes: 'If tenant fails to provide a forwarding address, landlord holds the balance for 6 months.'
+  },
+  {
+    code: 'ND', name: 'North Dakota', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of lease and delivery of possession',
+    statute: 'N.D. Cent. Code § 47-16-07.1',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: 'Up to 3× withheld without reasonable justification',
+    penaltySummary: 'Withholding any security deposit money without reasonable justification makes the landlord liable for treble (3×) damages.',
+    forwardingRequired: true,
+    notes: 'Deposits held ≥9 months must be placed in an interest-bearing account.'
+  },
+  {
+    code: 'OH', name: 'Ohio', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination of rental agreement and delivery of possession',
+    statute: 'Ohio Rev. Code § 5321.16',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: '2× amount wrongfully withheld + attorney fees',
+    penaltySummary: 'If the tenant provided a forwarding address in writing, failure to comply within 30 days triggers double the wrongfully withheld amount plus reasonable attorney fees.',
+    forwardingRequired: true,
+    notes: 'Providing a written forwarding address is strictly required to unlock double damages and attorney fees.'
+  },
+  {
+    code: 'OK', name: 'Oklahoma', days: 45, dayType: 'calendar',
+    deadlineRule: '45 days after termination, possession, and written demand',
+    statute: '41 Okla. Stat. § 115',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Actual deposit due + court costs',
+    penaltySummary: 'Landlord must itemize and return the balance within 45 days after written demand; wrongful escrow misappropriation is also a statutory misdemeanor.',
+    forwardingRequired: true,
+    notes: 'Tenant must make written demand within 6 months of termination, or unclaimed deposits may be forfeited.'
+  },
+  {
+    code: 'OR', name: 'Oregon', days: 31, dayType: 'calendar',
+    deadlineRule: '31 calendar days after tenancy terminates and possession is delivered',
+    statute: 'Or. Rev. Stat. § 90.300(13)–(16)',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: '2× amount wrongfully withheld',
+    penaltySummary: 'Failure to provide a written accounting or return the balance within 31 days entitles the tenant to recover twice the amount wrongfully withheld.',
+    forwardingRequired: false,
+    notes: 'Oregon uses an unusually specific 31-day statutory period.'
+  },
+  {
+    code: 'PA', name: 'Pennsylvania', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after lease termination or surrender and acceptance',
+    statute: '68 P.S. § 250.512',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + 2× difference wrongfully withheld',
+    penaltySummary: 'Failure to provide a written damage list within 30 days forfeits all withholding and lawsuit rights; failure to refund triggers double damages.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide a forwarding address in writing upon termination to preserve the double-damages claim.'
+  },
+  {
+    code: 'RI', name: 'Rhode Island', days: 20, dayType: 'calendar',
+    deadlineRule: '20 days after termination, delivery of possession, or forwarding address',
+    statute: 'R.I. Gen. Laws § 34-18-19',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Balance due + 2× wrongfully withheld + attorney fees',
+    penaltySummary: 'Failure to comply within 20 days entitles the tenant to the amount due plus damages equal to twice the amount wrongfully withheld and attorney fees.',
+    forwardingRequired: true,
+    notes: '20-day clock runs from the latest of termination, possession delivery, or receipt of forwarding address.'
+  },
+  {
+    code: 'SC', name: 'South Carolina', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination and delivery of possession and demand',
+    statute: 'S.C. Code Ann. § 27-40-410',
+    totalMultiplier: 3, flatBonus: 0,
+    penaltyLabel: '3× amount wrongfully withheld + attorney fees',
+    penaltySummary: 'Failure to return or itemize within 30 days makes the landlord liable for three times the amount wrongfully withheld plus reasonable attorney fees.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide a forwarding address in writing to receive the itemized notice.'
+  },
+  {
+    code: 'SD', name: 'South Dakota', days: 14, altDays: 45, dayType: 'calendar',
+    deadlineRule: '14 days (2 weeks) to return; +45 days to itemize if tenant requests',
+    statute: 'S.D. Codified Laws § 43-32-24',
+    totalMultiplier: 1, flatBonus: 200,
+    penaltyLabel: 'Forfeiture + up to $200 punitive damages (bad faith)',
+    penaltySummary: 'Failure to return or explain deductions within 14 days forfeits withholding rights; bad-faith retention allows up to $200 in punitive damages.',
+    forwardingRequired: true,
+    notes: 'Tenant must provide a mailing address or delivery instructions.'
+  },
+  {
+    code: 'TN', name: 'Tennessee', days: 30, altDays: 60, dayType: 'calendar',
+    deadlineRule: '30 days for damage inspection/notice; 60 days unclaimed forfeiture window',
+    statute: 'Tenn. Code Ann. § 66-28-301',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Forfeiture of right to retain any portion',
+    penaltySummary: 'Failure to hold the deposit in a separate account or comply with move-out damage listing rules forfeits the landlord’s right to keep any deposit.',
+    forwardingRequired: true,
+    notes: 'Under URLTA counties, tenant has the right to attend a mutual move-out inspection; standard accounting window is 30 days.'
+  },
+  {
+    code: 'TX', name: 'Texas', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after surrender AND written forwarding address',
+    statute: 'Tex. Prop. Code §§ 92.103, 92.107, 92.109',
+    totalMultiplier: 3, flatBonus: 100,
+    penaltyLabel: '$100 + 3× amount wrongfully withheld + attorney fees',
+    penaltySummary: 'Bad-faith retention makes the landlord liable for $100, three times (3×) the portion wrongfully withheld, and reasonable attorney fees.',
+    forwardingRequired: true,
+    notes: 'Bad faith is presumed if the landlord fails to refund or itemize within 30 days. Written forwarding address is a strict statutory prerequisite (§ 92.107).'
+  },
+  {
+    code: 'UT', name: 'Utah', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after vacating and returning possession',
+    statute: 'Utah Code Ann. § 57-17-3',
+    totalMultiplier: 1, flatBonus: 100,
+    penaltyLabel: 'Full deposit + $100 civil penalty + attorney fees',
+    penaltySummary: 'Failure to return or itemize within 30 days (and 5 business days after a tenant notice) triggers full deposit recovery plus $100 and court costs/fees.',
+    forwardingRequired: true,
+    notes: 'Before suing for the $100 penalty, tenant must serve a Tenant’s Notice to Provide Deposit Disposition giving 5 business days to cure.'
+  },
+  {
+    code: 'VT', name: 'Vermont', days: 14, dayType: 'calendar',
+    deadlineRule: '14 days from date tenant vacates (60 days for seasonal rentals)',
+    statute: '9 V.S.A. § 4461',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + 2× wrongfully withheld (willful) + fees',
+    penaltySummary: 'Missing the 14-day window forfeits all withholding rights; willful failure triggers double the amount wrongfully withheld plus attorney fees.',
+    forwardingRequired: true,
+    notes: 'Statement and refund must be hand-delivered or mailed to the tenant’s last known address.'
+  },
+  {
+    code: 'VA', name: 'Virginia', days: 45, dayType: 'calendar',
+    deadlineRule: '45 days after termination of tenancy and delivery of possession',
+    statute: 'Va. Code Ann. § 55.1-1226',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Full refund + actual damages + attorney fees',
+    penaltySummary: 'Willful failure to return or itemize within 45 days entitles the tenant to the deposit due, actual damages, and reasonable attorney fees.',
+    forwardingRequired: true,
+    notes: 'If repairs exceed 45 days, landlord must notify tenant within 45 days and provide final accounting within an additional 15 days (60 days max).'
+  },
+  {
+    code: 'WA', name: 'Washington', days: 30, dayType: 'calendar',
+    deadlineRule: '30 days after termination and vacation of premises',
+    statute: 'Wash. Rev. Code § 59.18.280',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Full refund + up to 2× deposit (intentional) + fees',
+    penaltySummary: 'Missing the 30-day window forfeits retention rights; intentional refusal makes the landlord liable for up to twice the deposit plus attorney fees.',
+    forwardingRequired: false,
+    notes: 'Updated from 21 to 30 days in July 2023. Landlord must include copies of estimates, bills, or invoices for deductions.'
+  },
+  {
+    code: 'WV', name: 'West Virginia', days: 60, altDays: 45, dayType: 'calendar',
+    deadlineRule: '60 days after termination (or 45 days after a new tenant moves in)',
+    statute: 'W. Va. Code §§ 37-6A-2, 37-6A-5',
+    totalMultiplier: 1.5, flatBonus: 0,
+    penaltyLabel: 'Up to 1.5× amount wrongfully withheld + fees',
+    penaltySummary: 'Failure to comply with the itemized notice window exposes the landlord to actual damages plus statutory damages of 1.5× the withheld amount and attorney fees.',
+    forwardingRequired: true,
+    notes: 'Whichever deadline occurs first (60 days post-move-out or 45 days post-re-rental) governs.'
+  },
+  {
+    code: 'WI', name: 'Wisconsin', days: 21, dayType: 'calendar',
+    deadlineRule: '21 days after surrender of premises (or re-rental if vacated early)',
+    statute: 'Wis. Stat. § 704.28; Wis. Admin. Code § ATCP 134.06',
+    totalMultiplier: 2, flatBonus: 0,
+    penaltyLabel: 'Forfeiture + 2× pecuniary loss + attorney fees',
+    penaltySummary: 'Missing the 21-day deadline forfeits all withholding rights; improper withholding under ATCP 134 triggers mandatory double damages plus attorney fees.',
+    forwardingRequired: false,
+    notes: 'One of the strongest administrative rules in the US; routine carpet cleaning cannot be deducted without extraordinary damage.'
+  },
+  {
+    code: 'WY', name: 'Wyoming', days: 30, altDays: 15, dayType: 'calendar',
+    deadlineRule: '30 days after termination (or 15 days after forwarding address, whichever is later)',
+    statute: 'Wyo. Stat. Ann. § 1-21-1208',
+    totalMultiplier: 1, flatBonus: 0,
+    penaltyLabel: 'Full refund + court costs',
+    penaltySummary: 'Landlord forfeits the right to withhold if they fail to provide an itemized list within 30 days (extended +30 days only for physical property damage).',
+    forwardingRequired: true,
+    notes: 'If physical damage exists, landlord gets an extra 30 days (60 days total) to return the balance.'
+  }
+];
+
+if (typeof module !== 'undefined') module.exports = { STATES_LAW };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_KEY = 'us-deposit-law.state.v1';
+const SCHEMA_VERSION = 1;
+
+let dialog = null;
+let toast = null;
+let toastText = null;
+let toastUndo = null;
+let toastTimer = 0;
+let undoSnapshot = null;
+
+function hideToast() {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.classList.remove('show');
+  toastUndo.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function showToast(message, options = {}) {
+  if (!toast) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  toastUndo.hidden = !options.onUndo;
+  toastUndo.onclick = options.onUndo ? () => {
+    const fn = options.onUndo;
+    hideToast();
+    fn();
+  } : null;
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+// Defensive global error escape hatch.
+function installErrorEscape() {
+  const recover = () => {
+    showToast('Unexpected error occurred. Resetting form may help.', {
+      durationMs: 6000,
+      onUndo: () => {
+        try { localStorage.removeItem('archive:us-deposit-law:v002:' + STORAGE_KEY); } catch {}
+        form = { ...DEFAULT_FORM, moveOutDate: localIsoDate() };
+        writeFormToInputs();
+        render();
+        showToast('Form reset to defaults');
+      }
+    });
+    if (toastUndo) toastUndo.textContent = 'Reset';
+  };
+  window.addEventListener('error', recover);
+  window.addEventListener('unhandledrejection', recover);
+}
+
+function localIsoDate(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseIsoDate(str) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(str || ''))) return null;
+  const [y, m, d] = str.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+
+function addStatutoryDays(startDate, count, dayType) {
+  const dt = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  if (dayType === 'business') {
+    let added = 0;
+    while (added < count) {
+      dt.setDate(dt.getDate() + 1);
+      const day = dt.getDay();
+      if (day !== 0 && day !== 6) added++;
+    }
+    return dt;
+  }
+  dt.setDate(dt.getDate() + count);
+  return dt;
+}
+
+function formatLongDate(date) {
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatMoney(amount) {
+  return '$' + Math.max(0, Number(amount) || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function diffCalendarDays(fromDate, toDate) {
+  const a = Date.UTC(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+  const b = Date.UTC(toDate.getFullYear(), toDate.getMonth(), toDate.getDate());
+  return Math.round((b - a) / 86400000);
+}
+
+function computeLawOutcome(law, form, today = new Date()) {
+  const deposit = Math.max(0, Number(form.depositPaid) || 0);
+  const returned = Math.min(deposit, Math.max(0, Number(form.amountReturned) || 0));
+  const unreturned = Math.max(0, deposit - returned);
+
+  let effectiveDays = law.days;
+  if (law.code === 'FL' && form.statementStatus !== 'none') effectiveDays = law.altDays || 30;
+  if (law.code === 'MT' && form.statementStatus !== 'none') effectiveDays = law.days;
+  if (law.code === 'MT' && form.statementStatus === 'none') effectiveDays = law.altDays || 10;
+
+  const moveDate = parseIsoDate(form.moveOutDate);
+  const deadline = moveDate ? addStatutoryDays(moveDate, effectiveDays, law.dayType) : null;
+  const daysDelta = deadline ? diffCalendarDays(today, deadline) : null;
+
+  let maxClaim = unreturned;
+  if (unreturned > 0) {
+    if (law.extraMultiplier) {
+      // States like CA/AZ/NY/KS where statutory penalty is on top of actual balance/deposit.
+      const baseForPenalty = law.code === 'CA' || law.code === 'NY' ? deposit : unreturned;
+      maxClaim = unreturned + baseForPenalty * law.extraMultiplier + (law.flatBonus || 0);
+    } else {
+      const multTotal = unreturned * (law.totalMultiplier || 1);
+      if (law.code === 'LA') {
+        maxClaim = unreturned + Math.max(300, unreturned * 2);
+      } else {
+        maxClaim = multTotal + (law.flatBonus || 0);
+      }
+    }
+  }
+
+  return {
+    effectiveDays,
+    moveDate,
+    deadline,
+    daysDelta,
+    deposit,
+    returned,
+    unreturned,
+    maxClaim
+  };
+}
+
+function buildDemandLetter(law, form, outcome, today = new Date()) {
+  const todayStr = formatLongDate(today);
+  const tenant = form.tenantName.trim() || '[Your Full Name]';
+  const landlord = form.landlordName.trim() || '[Landlord / Property Management Name]';
+  const propAddr = form.propertyAddress.trim() || '[Rental Property Address]';
+  const fwdAddr = form.forwardingAddress.trim() || '[Your Forwarding Mailing Address]';
+  const moveStr = outcome.moveDate ? formatLongDate(outcome.moveDate) : '[Move-Out Date]';
+  const deadlineStr = outcome.deadline ? formatLongDate(outcome.deadline) : '[Statutory Deadline Date]';
+  const cureWindow = form.cureWindow || '10 business days';
+  const disputeNote = form.disputeReason.trim();
+
+  const statusLine = outcome.daysDelta !== null && outcome.daysDelta < 0
+    ? `That ${outcome.effectiveDays}-${law.dayType}-day statutory deadline expired on ${deadlineStr} (${Math.abs(outcome.daysDelta)} day${Math.abs(outcome.daysDelta) === 1 ? '' : 's'} ago).`
+    : `Under ${law.statute}, the statutory ${outcome.effectiveDays}-${law.dayType}-day return deadline is ${deadlineStr}.`;
+
+  let statementParagraph = '';
+  if (form.statementStatus === 'none') {
+    statementParagraph = `To date, I have not received the remaining balance of ${formatMoney(outcome.unreturned)} nor a legally compliant itemized statement of deductions with supporting documentation.`;
+  } else if (form.statementStatus === 'late') {
+    statementParagraph = `The itemized statement was delivered after the statutory deadline of ${deadlineStr}. Under ${law.name} law (${law.statute}), failure to provide timely itemization forfeits the right to withhold deductions from the ${formatMoney(outcome.deposit)} deposit.`;
+  } else {
+    statementParagraph = `I dispute the deductions claimed against my ${formatMoney(outcome.deposit)} security deposit${disputeNote ? ` (${disputeNote})` : ''}. Normal wear and tear and unsubstantiated charges may not lawfully be withheld under ${law.statute}.`;
+  }
+
+  const fwdLine = form.forwardingStatus === 'yes'
+    ? `My written forwarding address was previously provided. Please remit payment in full to:`
+    : `Please treat this letter as formal written notice of my forwarding address. Please remit payment in full to:`;
+
+  return [
+    `${todayStr}`,
+    ``,
+    `VIA CERTIFIED MAIL (RETURN RECEIPT REQUESTED) & EMAIL`,
+    ``,
+    `To: ${landlord}`,
+    `Re: Formal Demand for Return of Security Deposit — ${propAddr}`,
+    `Statute: ${law.statute} (${law.name})`,
+    ``,
+    `Dear ${landlord}:`,
+    ``,
+    `I vacated the rental premises at ${propAddr} and surrendered possession on ${moveStr}. At the start of my tenancy, I paid a security deposit of ${formatMoney(outcome.deposit)}. To date, ${formatMoney(outcome.returned)} has been returned, leaving an unreturned balance of ${formatMoney(outcome.unreturned)}.`,
+    ``,
+    `Under ${law.name} law (${law.statute}), a landlord must return the security deposit or deliver a compliant itemized written accounting within ${law.deadlineRule}. ${statusLine}`,
+    ``,
+    statementParagraph,
+    ``,
+    `STATUTORY REMEDIES & PENALTIES: Please be advised that under ${law.statute}, wrongful or bad-faith retention of a security deposit exposes a landlord to statutory damages (${law.penaltyLabel})${outcome.unreturned > 0 ? ` — up to ${formatMoney(outcome.maxClaim)} in potential recovery` : ''} plus court costs and reasonable attorney fees where authorized by law.`,
+    ``,
+    `${fwdLine}`,
+    `${tenant}`,
+    `${fwdAddr}`,
+    ``,
+    `Please send a check or electronic transfer for ${formatMoney(outcome.unreturned)} within ${cureWindow} of your receipt of this notice. If full payment is not received by that date, I am prepared to pursue all available legal remedies in Small Claims Court without further notice.`,
+    ``,
+    `Sincerely,`,
+    ``,
+    `${tenant}`
+  ].join('\n');
+}
+
+const DEFAULT_FORM = {
+  stateCode: 'CA',
+  moveOutDate: '',
+  depositPaid: '2500',
+  amountReturned: '0',
+  statementStatus: 'none',
+  forwardingStatus: 'yes',
+  tenantName: '',
+  landlordName: '',
+  propertyAddress: '',
+  forwardingAddress: '',
+  cureWindow: '10 business days',
+  disputeReason: ''
+};
+
+let form = { ...DEFAULT_FORM, moveOutDate: localIsoDate() };
+let lastSavedSnapshot = null;
+
+function readSavedState() {
+  try {
+    const raw = localStorage.getItem('archive:us-deposit-law:v002:' + STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== SCHEMA_VERSION) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedState() {
+  try {
+    localStorage.setItem('archive:us-deposit-law:v002:' + STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...form }));
+  } catch {}
+}
+
+function hasUnsavedDraft() {
+  return Boolean(form.tenantName.trim() || form.landlordName.trim() || form.propertyAddress.trim());
+}
+
+const stateMap = new Map(STATES_LAW.map(s => [s.code, s]));
+
+function populateStates(stateSelect) {
+  const sorted = [...STATES_LAW].sort((a, b) => a.name.localeCompare(b.name, 'en-US'));
+  for (const s of sorted) {
+    stateSelect.add(new Option(`${s.name} (${s.code})`, s.code));
+  }
+}
+
+function readInputsToForm() {
+  const stateSelect = el('stateSelect');
+  form.stateCode = stateMap.has(stateSelect.value) ? stateSelect.value : 'CA';
+  form.moveOutDate = el('moveOutDate').value;
+  form.depositPaid = el('depositPaid').value;
+  form.amountReturned = el('amountReturned').value;
+  form.statementStatus = el('statementStatus').value;
+  form.forwardingStatus = el('forwardingStatus').value;
+  form.tenantName = el('tenantName').value;
+  form.landlordName = el('landlordName').value;
+  form.propertyAddress = el('propertyAddress').value;
+  form.forwardingAddress = el('forwardingAddress').value;
+  form.cureWindow = el('cureWindow').value;
+  form.disputeReason = el('disputeReason').value;
+}
+
+function writeFormToInputs() {
+  el('stateSelect').value = stateMap.has(form.stateCode) ? form.stateCode : 'CA';
+  el('moveOutDate').value = form.moveOutDate;
+  el('depositPaid').value = form.depositPaid;
+  el('amountReturned').value = form.amountReturned;
+  el('statementStatus').value = form.statementStatus;
+  el('forwardingStatus').value = form.forwardingStatus;
+  el('tenantName').value = form.tenantName;
+  el('landlordName').value = form.landlordName;
+  el('propertyAddress').value = form.propertyAddress;
+  el('forwardingAddress').value = form.forwardingAddress;
+  el('cureWindow').value = form.cureWindow;
+  el('disputeReason').value = form.disputeReason;
+}
+
+function render() {
+  const law = stateMap.get(form.stateCode) || stateMap.get('CA');
+  const today = new Date();
+  const outcome = computeLawOutcome(law, form, today);
+
+  const badge = el('statusBadge');
+  badge.classList.remove('overdue', 'upcoming');
+  if (outcome.daysDelta === null) {
+    badge.textContent = 'ENTER MOVE-OUT DATE';
+  } else if (outcome.daysDelta < 0) {
+    const d = Math.abs(outcome.daysDelta);
+    badge.textContent = `OVERDUE BY ${d} DAY${d === 1 ? '' : 'S'}`;
+    badge.classList.add('overdue');
+  } else if (outcome.daysDelta === 0) {
+    badge.textContent = 'DEADLINE IS TODAY';
+    badge.classList.add('overdue');
+  } else {
+    badge.textContent = `${outcome.daysDelta} DAY${outcome.daysDelta === 1 ? '' : 'S'} REMAINING`;
+    badge.classList.add('upcoming');
+  }
+
+  el('statuteCite').textContent = law.statute;
+  el('deadlineDate').textContent = outcome.deadline ? formatLongDate(outcome.deadline) : '—';
+  el('deadlineWindow').textContent = `${outcome.effectiveDays} ${law.dayType} days`;
+  el('unreturnedBalance').textContent = formatMoney(outcome.unreturned);
+  el('balanceNote').textContent = `of ${formatMoney(outcome.deposit)} deposit`;
+  el('maxClaim').textContent = formatMoney(outcome.maxClaim);
+  el('penaltyRule').textContent = law.penaltyLabel;
+  el('penaltyDetail').textContent = law.penaltySummary;
+  el('stateNote').textContent = `Rule note: ${law.notes}`;
+
+  const fwdAlert = el('forwardingAlert');
+  if (law.forwardingRequired && form.forwardingStatus === 'no') {
+    fwdAlert.hidden = false;
+    fwdAlert.textContent = `${law.name} strictly requires a written forwarding address to trigger the return clock or statutory penalties. Send your address in writing immediately.`;
+  } else {
+    fwdAlert.hidden = true;
+    fwdAlert.textContent = '';
+  }
+
+  el('letterPreview').textContent = buildDemandLetter(law, form, outcome, today);
+}
+
+function applyHashState() {
+  const hash = location.hash.replace(/^#/, '');
+  if (!hash) return false;
+  const params = new URLSearchParams(hash);
+  const st = (params.get('state') || '').toUpperCase();
+  if (stateMap.has(st)) {
+    form.stateCode = st;
+    return true;
+  }
+  return false;
+}
+
+function init() {
+  dialog = document.querySelector('dialog');
+  toast = el('toast');
+  toastText = el('toastText');
+  toastUndo = el('toastUndo');
+  installErrorEscape();
+  el('version').textContent = RELEASE;
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({ app: 'us-deposit-law', v: RELEASE, lang: 'en' });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  populateStates(el('stateSelect'));
+  const saved = readSavedState();
+  if (saved) {
+    for (const key of Object.keys(DEFAULT_FORM)) {
+      if (typeof saved[key] === 'string') form[key] = saved[key];
+    }
+  }
+  if (!form.moveOutDate) form.moveOutDate = localIsoDate();
+  applyHashState();
+  writeFormToInputs();
+  render();
+
+  const inputs = [
+    'stateSelect', 'moveOutDate', 'depositPaid', 'amountReturned',
+    'statementStatus', 'forwardingStatus', 'tenantName', 'landlordName',
+    'propertyAddress', 'forwardingAddress', 'cureWindow', 'disputeReason'
+  ];
+  for (const id of inputs) {
+    const node = el(id);
+    const onUpdate = () => {
+      readInputsToForm();
+      writeSavedState();
+      render();
+    };
+    node.addEventListener('input', onUpdate);
+    node.addEventListener('change', onUpdate);
+  }
+
+  el('help').onclick = () => dialog.showModal();
+  window.addEventListener('keydown', e => {
+    if (e.key === '?' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
+      e.preventDefault();
+      if (!dialog.open) dialog.showModal();
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    if (applyHashState()) {
+      writeFormToInputs();
+      render();
+    }
+  });
+
+  el('loadSample').onclick = () => {
+    const sampleDate = new Date();
+    sampleDate.setDate(sampleDate.getDate() - 32);
+    form = {
+      stateCode: 'CA',
+      moveOutDate: localIsoDate(sampleDate),
+      depositPaid: '2800',
+      amountReturned: '0',
+      statementStatus: 'none',
+      forwardingStatus: 'yes',
+      tenantName: 'Jordan Taylor',
+      landlordName: 'Oakridge Property Management',
+      propertyAddress: '1420 Maple Ave, Apt 4B, Sacramento, CA 95814',
+      forwardingAddress: '890 Pine St, Apt 2A, Sacramento, CA 95811',
+      cureWindow: '10 business days',
+      disputeReason: ''
+    };
+    writeFormToInputs();
+    writeSavedState();
+    render();
+    showToast('Sample CA overdue dispute loaded');
+  };
+
+  el('resetForm').onclick = () => {
+    undoSnapshot = { ...form };
+    form = { ...DEFAULT_FORM, moveOutDate: localIsoDate() };
+    writeFormToInputs();
+    writeSavedState();
+    render();
+    toastUndo.textContent = 'Undo';
+    showToast('Form cleared', {
+      durationMs: 4500,
+      onUndo: () => {
+        if (!undoSnapshot) return;
+        form = { ...undoSnapshot };
+        undoSnapshot = null;
+        writeFormToInputs();
+        writeSavedState();
+        render();
+        showToast('Previous draft restored');
+      }
+    });
+  };
+
+  el('copyLetter').onclick = async () => {
+    const text = el('letterPreview').textContent || '';
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast('Demand letter copied');
+        return;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Demand letter copied');
+    } catch {
+      showToast('Select and copy the letter text manually');
+    }
+  };
+
+  el('printLetter').onclick = () => {
+    try {
+      window.print();
+    } catch {
+      showToast('Use your browser Print menu (Ctrl+P / ⌘P)');
+    }
+  };
+
+  el('downloadLetter').onclick = () => {
+    const text = el('letterPreview').textContent || '';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `demand-letter-${form.stateCode.toLowerCase()}.txt`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Saved demand-letter-${form.stateCode.toLowerCase()}.txt`);
+  };
+
+  el('shareResult').onclick = async () => {
+    const law = stateMap.get(form.stateCode) || stateMap.get('CA');
+    const baseUrl = location.protocol === 'file:'
+      ? 'https://peterkuo.github.io/us-deposit-law/'
+      : `${location.origin}${location.pathname}#state=${law.code}`;
+    const summary = `${law.name} Security Deposit Law (${law.statute}): ${law.deadlineRule}. Penalty: ${law.penaltyLabel}.`;
+    const shareText = `${summary}\n${baseUrl}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${law.name} Deposit Return Law`,
+          text: summary,
+          url: baseUrl
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        showToast('State law summary & link copied');
+        return;
+      }
+    } catch {}
+    showToast(`${law.code} summary ready (${law.statute})`);
+  };
+}
+
+if (typeof document !== 'undefined') {
+  init();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { computeLawOutcome, buildDemandLetter, addStatutoryDays, parseIsoDate };
+}
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'us-deposit-law-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
