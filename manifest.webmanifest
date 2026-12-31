@@ -1,22 +1,29 @@
 {
-  "name": "50-State Deposit Return Law",
-  "short_name": "Deposit Law",
-  "lang": "en-US",
-  "start_url": "./",
+  "name": "US Security Deposit Cap & Return Deadline Checker (2026)",
+  "short_name": "US Deposit Law",
+  "description": "Check 2026 US state residential security deposit statutory caps, unlawful excess amounts, return deadlines, and bad-faith penalty ceilings offline for California (AB 12: 1m/2m cap, 21d), New York (HSTPA: 1m cap, 14d), and Texas (no cap, 30d).",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f2ec",
-  "theme_color": "#f4f2ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#1d4ed8",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

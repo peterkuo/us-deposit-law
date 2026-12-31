@@ -1,0 +1,64 @@
+{
+  "version": "2.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "US-DEPOSIT-USD: Strict USD parser (2 decimals / integer cents, comma grouping allowed, unsigned)",
+      "regional": true
+    },
+    "stateField": {
+      "kind": "field",
+      "basis": "State jurisdiction enum (CA / NY / TX)",
+      "regional": true
+    },
+    "monthlyRentField": {
+      "kind": "field",
+      "basis": "Monthly contractual rent in USD ($0.01..$1,000,000.00)",
+      "regional": true
+    },
+    "smallLandlordField": {
+      "kind": "field",
+      "basis": "CA AB 12 small landlord exception enum (false / true)",
+      "regional": true
+    },
+    "requestedDepositField": {
+      "kind": "field",
+      "basis": "Requested or held security deposit in USD ($0.00..$10,000,000.00)",
+      "regional": true
+    },
+    "moveOutDateField": {
+      "kind": "field",
+      "basis": "Strict UTC ISO move-out date (YYYY-MM-DD)",
+      "regional": true
+    },
+    "caStandardCapCliff": {
+      "kind": "boundary",
+      "basis": "CA AB 12 1-month cap cliff at $3,000.00: <= $3,000.00 has $0 excess; $3,000.01 has $0.01 unlawful excess",
+      "regional": true
+    },
+    "caCompliantCliff": {
+      "kind": "boundary",
+      "basis": "CA AB 12 compliance cliff: <= $3,000.00 compliant (true); $3,000.01 non-compliant (false)",
+      "regional": true
+    }
+  }
+}

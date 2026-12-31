@@ -1,214 +1,224 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="US">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f4f2ec">
-  <meta name="description" content="50-state (+ DC) US security deposit return deadline lookup, 2x–3x statutory penalty estimator, and state-cited Demand Letter generator. 100% local & offline.">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="description" content="Offline 2026 US state security deposit cap &amp; return deadline checker: California AB 12 (1-month / 2-month small landlord cap, 21-day return), New York HSTPA (1-month cap, 14-day return), and Texas (no cap, 30-day return) with unlawful excess &amp; statutory penalty calculations.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="50-State Deposit Return Law (US)">
-  <meta property="og:description" content="Check landlord security deposit return deadlines, statutory 2x–3x penalties, and generate a state-cited formal Demand Letter locally in your browser.">
-  <title>50-State Deposit Return Law</title>
+  <meta property="og:title" content="US Security Deposit Cap &amp; Return Deadline Checker (2026)">
+  <meta property="og:description" content="Verify 2026 California, New York, and Texas residential security deposit statutory caps, unlawful excess amounts, return deadlines, and bad-faith penalty ceilings offline.">
+  <title>US Security Deposit Cap &amp; Return Deadline Checker (2026)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
-  <script defer src="./states-law.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
-  <script defer src="./versions.js"></script>
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <div class="brand-group">
-        <strong dir="ltr">50-State Deposit Return Law</strong>
-        <small class="version-meta" dir="ltr"><span id="version"></span> · Beta · by TaiOne</small>
+  <a class="skip-link" href="#main" data-text="skipToMain">Skip to calculator</a>
+  <main id="main">
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M6.5 11.5L12 7l5.5 4.5M8.5 10.5V17h7v-6.5" fill="none"></path>
+          </svg>
+          <strong data-text="appName">US Deposit Law 2026</strong>
+        </div>
+        <span class="sub" data-text="appSub">CA AB 12 (1m/2m · 21d) · NY HSTPA (1m · 14d) · TX Ch. 92 (No Cap · 30d)</span>
       </div>
-      <div class="header-actions">
-        <span class="region-tag" dir="ltr" title="United States residential tenancies">US · 50 States + DC</span>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">Language</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="en" selected>EN</option>
+          <option value="es">ES</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="us-deposit-law-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">About</button>
       </div>
     </header>
 
-    <div class="toolbar">
-      <p class="subtitle">Check your state’s statutory return deadline, 2×–3× penalty rules, and draft a formal Demand Letter — 100% local, zero data uploaded.</p>
-      <div class="toolbar-btns">
-        <button id="loadSample" type="button" class="btn-subtle">Load sample dispute</button>
-        <button id="resetForm" type="button" class="btn-subtle">Reset</button>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">US State Statutes (2024-07-01 – 2026-12-31) · CA AB 12: 1m/2m Cap &amp; 21d · NY HSTPA: 1m Cap &amp; 14d · TX: No Cap &amp; 30d</span>
     </div>
 
-    <div class="workspace">
-      <section class="panel" aria-labelledby="lookupHeading">
-        <h2 id="lookupHeading" class="panel-title">1. Move-Out &amp; Deposit Facts</h2>
-        <div class="field-grid">
-          <label class="field field-span2">
-            <span>State / Jurisdiction</span>
-            <select id="stateSelect"></select>
-          </label>
-          <label class="field">
-            <span>Move-out / Keys Returned</span>
-            <input id="moveOutDate" type="date">
-          </label>
-          <label class="field">
-            <span>Deposit Paid ($)</span>
-            <input id="depositPaid" type="number" min="0" step="0.01" inputmode="decimal" placeholder="2500">
-          </label>
-          <label class="field">
-            <span>Amount Returned ($)</span>
-            <input id="amountReturned" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
-          </label>
-          <label class="field">
-            <span>Itemized Statement</span>
-            <select id="statementStatus">
-              <option value="none">Not received</option>
-              <option value="late">Received after deadline</option>
-              <option value="disputed">Received, deductions disputed</option>
-            </select>
-          </label>
-          <label class="field field-span2">
-            <span>Forwarding Address Provided?</span>
-            <select id="forwardingStatus">
-              <option value="yes">Yes — provided in writing</option>
-              <option value="no">No — not yet provided in writing</option>
-            </select>
-          </label>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="Deposit Cap & Deadline Summary">
+      <div class="ms-item"><span data-text="msCap">Max Cap</span><strong id="msCapVal">$3,000</strong></div>
+      <div class="ms-item"><span data-text="msExcess">Excess</span><strong id="msExcessVal">$0</strong></div>
+      <div class="ms-item"><span data-text="msDeadline">Deadline</span><strong id="msDeadlineVal">21 days</strong></div>
+    </section>
+
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">State &amp; Deposit Details (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Reset</button>
         </div>
 
-        <article id="lawCard" class="law-card" aria-live="polite">
-          <div class="law-top">
-            <span id="statusBadge" class="status-badge">DEADLINE PENDING</span>
-            <span id="statuteCite" class="statute-cite"></span>
+        <div class="preset-row" role="group" aria-label="Quick scenarios">
+          <button type="button" class="chip" data-preset="caStandard" data-text="presetCaStd">CA Std ($3k)</button>
+          <button type="button" class="chip" data-preset="caExcess" data-text="presetCaExcess">CA Excess ($6k)</button>
+          <button type="button" class="chip" data-preset="caSmallLandlord" data-text="presetCaSmall">CA Small (2m)</button>
+          <button type="button" class="chip" data-preset="nyStandard" data-text="presetNy">NY ($2.5k · 14d)</button>
+          <button type="button" class="chip" data-preset="txStandard" data-text="presetTx">TX (No Cap · 30d)</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="state" data-text="lblState">State Jurisdiction</label>
+            <select id="state" name="state">
+              <option value="CA" data-text="optCa" selected>California (CA)</option>
+              <option value="NY" data-text="optNy">New York (NY)</option>
+              <option value="TX" data-text="optTx">Texas (TX)</option>
+            </select>
+            <small class="hint" data-text="hintState">Select the governing state statute for residential security deposit caps and return deadlines.</small>
           </div>
-          <div class="kpi-grid">
-            <div class="kpi">
-              <span class="kpi-label">Return Deadline</span>
-              <strong id="deadlineDate" class="kpi-value tabular">—</strong>
-              <small id="deadlineWindow" class="kpi-sub"></small>
-            </div>
-            <div class="kpi">
-              <span class="kpi-label">Unreturned Balance</span>
-              <strong id="unreturnedBalance" class="kpi-value tabular">$0.00</strong>
-              <small id="balanceNote" class="kpi-sub"></small>
-            </div>
-            <div class="kpi">
-              <span class="kpi-label">Max Statutory Claim</span>
-              <strong id="maxClaim" class="kpi-value tabular">$0.00</strong>
-              <small id="penaltyRule" class="kpi-sub"></small>
-            </div>
+
+          <div class="field field-wide">
+            <label for="monthlyRentUsd" data-text="lblRent">Monthly Contractual Rent (USD)</label>
+            <input id="monthlyRentUsd" name="monthlyRentUsd" type="text" inputmode="decimal" autocomplete="off" value="3000">
+            <small class="hint" data-text="hintRent">Monthly rent ($0.01 to $1,000,000.00). Used to calculate CA and NY statutory deposit caps.</small>
           </div>
-          <p id="penaltyDetail" class="law-note"></p>
-          <p id="forwardingAlert" class="law-alert" hidden></p>
-          <p id="stateNote" class="law-subnote"></p>
-        </article>
+
+          <div class="field field-wide">
+            <label for="isCaSmallLandlord" data-text="lblSmallLandlord">CA AB 12 Small Landlord Exception</label>
+            <select id="isCaSmallLandlord" name="isCaSmallLandlord">
+              <option value="false" data-text="optSmallNo" selected>Standard (1-Month Cap)</option>
+              <option value="true" data-text="optSmallYes">CA Small Landlord (2m)</option>
+            </select>
+            <small class="hint" data-text="hintSmallLandlord">CA only: natural person/LLC owning &lt;= 2 residential properties and &lt;= 4 total units qualifies for 2-month cap.</small>
+          </div>
+
+          <div class="field field-wide">
+            <label for="requestedDepositUsd" data-text="lblDeposit">Requested / Held Security Deposit (USD)</label>
+            <input id="requestedDepositUsd" name="requestedDepositUsd" type="text" inputmode="decimal" autocomplete="off" value="3000">
+            <small class="hint" data-text="hintDeposit">Total security deposit requested or held ($0.00 to $10,000,000.00) to check unlawful excess &amp; penalties.</small>
+          </div>
+
+          <div class="field field-wide">
+            <label for="moveOutDate" data-text="lblMoveOut">Move-Out / Keys Returned Date (YYYY-MM-DD)</label>
+            <input id="moveOutDate" name="moveOutDate" type="text" inputmode="numeric" autocomplete="off" value="2026-06-01">
+            <small class="hint" data-text="hintMoveOut">Strict ISO date (YYYY-MM-DD) used to project the statutory itemized return deadline date.</small>
+          </div>
+        </div>
+
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Save settings in this browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Clear saved data</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Confirm clear?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Cancel</button>
+          </div>
+        </div>
       </section>
 
-      <section class="panel" aria-labelledby="letterHeading">
-        <div class="panel-head">
-          <h2 id="letterHeading" class="panel-title">2. State-Cited Demand Letter</h2>
-          <span class="letter-tag">US Letter · Print-Ready</span>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Statutory Cap &amp; Return Deadline Result</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copy</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Export CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Share</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Print A4</button>
+          </div>
         </div>
 
-        <details id="letterDetails" class="details-box" open>
-          <summary>Customize Names &amp; Addresses (Optional)</summary>
-          <div class="field-grid compact">
-            <label class="field">
-              <span>Your Name (Tenant)</span>
-              <input id="tenantName" type="text" autocomplete="name" placeholder="Jordan Taylor">
-            </label>
-            <label class="field">
-              <span>Landlord / Manager</span>
-              <input id="landlordName" type="text" placeholder="Oakridge Property Management">
-            </label>
-            <label class="field field-span2">
-              <span>Rental Property Address</span>
-              <input id="propertyAddress" type="text" placeholder="1420 Maple Ave, Apt 4B, City, ST 00000">
-            </label>
-            <label class="field field-span2">
-              <span>Forwarding Mailing Address</span>
-              <input id="forwardingAddress" type="text" placeholder="890 Pine St, Apt 2A, City, ST 00000">
-            </label>
-            <label class="field">
-              <span>Response Window</span>
-              <select id="cureWindow">
-                <option value="7 calendar days">7 calendar days</option>
-                <option value="10 business days" selected>10 business days</option>
-                <option value="14 calendar days">14 calendar days</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Disputed Claim Note (if any)</span>
-              <input id="disputeReason" type="text" placeholder="Normal wear and tear / missing receipts">
-            </label>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiExcess">Unlawful Excess Deposit</span>
+            <strong id="kpiExcessVal" class="kpi-value">$0.00</strong>
           </div>
-        </details>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiMaxCap">Statutory Max Deposit</span>
+            <strong id="kpiMaxCapVal" class="kpi-value">$3,000.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiDeadline">Return Deadline Window</span>
+            <strong id="kpiDeadlineVal" class="kpi-value">21 calendar days</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiPenalty">Max Statutory Claim</span>
+            <strong id="kpiPenaltyVal" class="kpi-value">$9,000.00</strong>
+          </div>
+        </div>
 
-        <pre id="letterPreview" class="letter-paper" aria-label="Generated formal demand letter"></pre>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">2026 Statutory Deposit Breakdown</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowState">Governing State &amp; Statute</dt><dd id="rowStateVal">—</dd></div>
+            <div><dt data-text="rowCapRule">Statutory Cap Multiplier</dt><dd id="rowCapRuleVal">—</dd></div>
+            <div><dt data-text="rowMaxDeposit">Maximum Lawful Deposit</dt><dd id="rowMaxDepositVal">—</dd></div>
+            <div><dt data-text="rowRequested">Requested / Held Deposit</dt><dd id="rowRequestedVal">—</dd></div>
+            <div><dt data-text="rowExcess">Unlawful Excess Over Cap</dt><dd id="rowExcessVal">—</dd></div>
+            <div><dt data-text="rowCompliance">Deposit Cap Compliance</dt><dd id="rowComplianceVal">—</dd></div>
+            <div><dt data-text="rowDeadlineDate">Projected Return Deadline (UTC)</dt><dd id="rowDeadlineDateVal">—</dd></div>
+            <div><dt data-text="rowPenaltyRule">Bad-Faith / Willful Ceiling</dt><dd id="rowPenaltyRuleVal">—</dd></div>
+          </dl>
+        </div>
 
-        <div class="action-bar">
-          <button id="copyLetter" type="button" class="btn-primary">Copy Demand Letter</button>
-          <button id="printLetter" type="button" class="btn-secondary">Print / Save PDF</button>
-          <button id="downloadLetter" type="button" class="btn-secondary">Download .txt</button>
-          <button id="shareResult" type="button" class="btn-secondary">Share</button>
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Clipboard blocked — select and copy text below:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Close</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
         </div>
       </section>
     </div>
 
-    <p class="legal-disclaimer">
-      <strong>Not Legal Advice:</strong> For local informational and estimation purposes only — not formal legal or tax advice. Statutory deadlines and penalty multipliers reflect state residential codes summarized through 2025/2026 sessions; city or county rent-control ordinances may impose stricter deadlines and higher penalties.
-    </p>
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">2026 US State Statutory Basis &amp; Scope</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://selfhelp.courts.ca.gov/guide-security-deposits-california" target="_blank" rel="noopener noreferrer">California Courts — Security Deposits in California (CA Civ. Code § 1950.5, AB 12: 1-Month / 2-Month Small Landlord Cap &amp; 21-Day Return)</a></li>
+        <li><a href="https://ag.ny.gov/resources/individuals/tenants-homeowners/tenants" target="_blank" rel="noopener noreferrer">New York State Attorney General — Residential Tenants' Rights Guide (NY GOL § 7-108 HSTPA: 1-Month Cap &amp; 14-Day Return)</a></li>
+        <li><a href="https://statutes.capitol.texas.gov/Docs/PR/htm/PR.92.htm" target="_blank" rel="noopener noreferrer">Texas Legislature — Texas Property Code Ch. 92 Subchapter C (No Statutory Cap, 30-Day Return &amp; $100 + 3× Bad-Faith Penalty)</a></li>
+      </ul>
+    </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-    <p><strong>US Scope (50 States + DC):</strong> Designed specifically for United States residential security deposit laws (region <code>US</code>). Statutory summaries cite state codes (e.g., Cal. Civ. Code § 1950.5, N.Y. GOL § 7-108, Tex. Prop. Code Ch. 92, Mass. Gen. Laws ch. 186 § 15B).</p>
-    <p><strong>1. Check your deadline:</strong> Pick your state and move-out date to see the exact statutory return date, business-day vs. calendar-day rule, and 2×–3× penalty eligibility.</p>
-    <p><strong>2. Send a formal Demand Letter:</strong> Customize names and addresses (optional — bracketed placeholders remain ready to edit), then <strong>Copy</strong>, <strong>Print / Save PDF</strong>, or <strong>Download .txt</strong>. Courts often expect proof of written demand via USPS Certified Mail.</p>
-    <p><strong>Privacy &amp; Disclaimer:</strong> All calculations and letter text stay 100% in your browser. Nothing is uploaded, and shared links never include personal names, addresses, or dollar disputes. <strong>For local estimation only — not formal legal advice.</strong></p>
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">About</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Close</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>us-deposit-law-2024-2026</code> · <span id="activeVersion">v004</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="us-deposit-law.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatic online updates</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Check for updates</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-    <footer>
-      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-deposit-law&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="toastUndo" type="button" hidden>Undo</button>
-  </div>
 </body>
 </html>

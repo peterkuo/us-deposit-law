@@ -1,0 +1,213 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": true,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "3,000",
+      300000
+    ],
+    "min": "0",
+    "max": "100000000",
+    "extra": [
+      [
+        "0.01",
+        1
+      ],
+      [
+        "2500.50",
+        250050
+      ],
+      [
+        "3,000.00",
+        300000
+      ],
+      [
+        "-1",
+        null
+      ],
+      [
+        "12.345",
+        null
+      ]
+    ],
+    "basis": "US-DEPOSIT-USD: Strict USD parser (2 decimals / integer cents, comma grouping allowed, unsigned)"
+  },
+  "fields": {
+    "stateField": {
+      "field": "state",
+      "outputId": "returnDeadlineDays",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "NY",
+        14
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "FL",
+          null
+        ],
+        [
+          "ca",
+          null
+        ]
+      ],
+      "basis": "State jurisdiction enum (CA / NY / TX)"
+    },
+    "monthlyRentField": {
+      "field": "monthlyRentUsd",
+      "outputId": "maxDepositCents",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "2500",
+        250000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "0",
+          null
+        ],
+        [
+          "-100",
+          null
+        ],
+        [
+          "1000000.01",
+          null
+        ],
+        [
+          "12.345",
+          null
+        ]
+      ],
+      "basis": "Monthly contractual rent in USD ($0.01..$1,000,000.00)"
+    },
+    "smallLandlordField": {
+      "field": "isCaSmallLandlord",
+      "outputId": "maxDepositCents",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "true",
+        600000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "yes",
+          null
+        ],
+        [
+          "1",
+          null
+        ]
+      ],
+      "basis": "CA AB 12 small landlord exception enum (false / true)"
+    },
+    "requestedDepositField": {
+      "field": "requestedDepositUsd",
+      "outputId": "unlawfulExcessCents",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "6000",
+        300000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "10000000.01",
+          null
+        ],
+        [
+          "99.999",
+          null
+        ]
+      ],
+      "basis": "Requested or held security deposit in USD ($0.00..$10,000,000.00)"
+    },
+    "moveOutDateField": {
+      "field": "moveOutDate",
+      "outputId": "returnDeadlineDays",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "2026-07-15",
+        21
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "2026-02-30",
+          null
+        ],
+        [
+          "06/01/2026",
+          null
+        ]
+      ],
+      "basis": "Strict UTC ISO move-out date (YYYY-MM-DD)"
+    }
+  },
+  "boundaries": {
+    "caStandardCapCliff": {
+      "field": "requestedDepositUsd",
+      "outputId": "unlawfulExcessCents",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "2999.99",
+        0
+      ],
+      "at": [
+        "3000",
+        0
+      ],
+      "after": [
+        "3000.01",
+        1
+      ],
+      "basis": "CA AB 12 1-month cap cliff at $3,000.00: <= $3,000.00 has $0 excess; $3,000.01 has $0.01 unlawful excess"
+    },
+    "caCompliantCliff": {
+      "field": "requestedDepositUsd",
+      "outputId": "isDepositCompliant",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "2999.99",
+        true
+      ],
+      "at": [
+        "3000",
+        true
+      ],
+      "after": [
+        "3000.01",
+        false
+      ],
+      "basis": "CA AB 12 compliance cliff: <= $3,000.00 compliant (true); $3,000.01 non-compliant (false)"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "slug": "us-deposit-law",
+  "region": "US",
+  "modelFamily": "M16",
+  "defaultLang": "en",
+  "themeColor": "#1d4ed8",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "US Security Deposit Cap & Return Deadline Checker (2026)",
+  "displayNameZh": "美國租屋押金上限與返還期限檢核器（2026）",
+  "shortName": "US Deposit Law",
+  "descriptionEn": "Check 2026 US state residential security deposit statutory caps, unlawful excess amounts, return deadlines, and bad-faith penalty ceilings offline for California (AB 12: 1m/2m cap, 21d), New York (HSTPA: 1m cap, 14d), and Texas (no cap, 30d).",
+  "langs": ["en", "es", "zh-TW"],
+  "presets": {
+    "caStandard": {
+      "state": "CA",
+      "monthlyRentUsd": "3000",
+      "isCaSmallLandlord": "false",
+      "requestedDepositUsd": "3000",
+      "moveOutDate": "2026-06-01"
+    },
+    "caExcess": {
+      "state": "CA",
+      "monthlyRentUsd": "3000",
+      "isCaSmallLandlord": "false",
+      "requestedDepositUsd": "6000",
+      "moveOutDate": "2026-06-01"
+    },
+    "caSmallLandlord": {
+      "state": "CA",
+      "monthlyRentUsd": "3000",
+      "isCaSmallLandlord": "true",
+      "requestedDepositUsd": "6000",
+      "moveOutDate": "2026-06-01"
+    },
+    "nyStandard": {
+      "state": "NY",
+      "monthlyRentUsd": "2500",
+      "isCaSmallLandlord": "false",
+      "requestedDepositUsd": "2500",
+      "moveOutDate": "2026-06-01"
+    },
+    "txStandard": {
+      "state": "TX",
+      "monthlyRentUsd": "2000",
+      "isCaSmallLandlord": "false",
+      "requestedDepositUsd": "4000",
+      "moveOutDate": "2026-06-01"
+    }
+  },
+  "directoryNames": {
+    "en": "US Deposit Law",
+    "zh-TW": "美國押金返還法規",
+    "zh-CN": "美国押金退还法规",
+    "ja": "米国敷金返還法",
+    "ko": "미국 보증금 반환법",
+    "es": "Ley de Depósitos EE. UU.",
+    "pt": "Lei de Caução EUA",
+    "fr": "Loi Dépôt de Garantie US",
+    "de": "US-Kautionsrecht",
+    "it": "Legge Deposito Cauzionale USA",
+    "ru": "Закон о залоге США",
+    "tr": "ABD Depozito Yasası",
+    "ar": "قانون تأمين الإيجار الأمريكي",
+    "hi": "अमेरिकी सिक्योरिटी डिपॉज़िट कानून",
+    "bn": "মার্কিন সিকিউরিটি ডিপॉज़िट আইন",
+    "id": "Hukum Deposit Sewa AS",
+    "vi": "Luật Tiền Cọc Thuê Nhà Mỹ",
+    "th": "กฎหมายคืนเงินประกันสหรัฐฯ"
+  },
+  "lawScopeZh": "美國加州（CA Civ. Code § 1950.5 / AB 12：1 個月上限、小型房東 2 個月、21 天返還）、紐約州（NY GOL § 7-108 HSTPA：1 個月上限、14 天返還）與德州（TX Prop. Code Ch. 92：無上限、30 天返還）住宅押金上限、超收檢核與罰則之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "美國加州／紐約／德州租屋押金上限、違法超收檢核與返還期限 2026 即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（法定上限、違法超收、返還期限）與完整明細",
+  "phoneReasonZh": "行動裝置快速查核美國加州、紐約、德州租屋押金法定上限與返還日",
+  "desktopReasonZh": "桌面瀏覽器核對 2026 美國州法押金上限、違法超收與惡意扣押罰則明細並列印存檔"
+}

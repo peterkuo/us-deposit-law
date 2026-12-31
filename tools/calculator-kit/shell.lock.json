@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "us-deposit-law",
+  "defaultLang": "en",
+  "accent": "#1d4ed8",
+  "accentSoft": "#eff6ff",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "d1ba039f7ad9f0df83a55d69bed84c0062df7e4fe00ad95d3f310230e824f3fe",
+    "site.js": "27858189f8d2fe333c76636453601098185dc4ad822b8836d6c97c287e0f8701",
+    "download.js": "5cf46df75e108f6f789a76dd76b2c483dfe98a881cd1fb2b14f951e2228bf548",
+    "style.css": "d37973aa5e5b84ffa92de4881ec22bcc2ba74427771ecc8b281f615beeef9d3f"
+  }
+}

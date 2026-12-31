@@ -1,544 +1,499 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const STORAGE_KEY = 'us-deposit-law.state.v1';
-const SCHEMA_VERSION = 1;
+(() => {
+  const calc = globalThis.usDepositLawCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-let dialog = null;
-let toast = null;
-let toastText = null;
-let toastUndo = null;
-let toastTimer = 0;
-let undoSnapshot = null;
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
+  const SUPPORTED_LANGS = ['en', 'es', 'zh-TW'];
 
-function hideToast() {
-  if (!toast) return;
-  clearTimeout(toastTimer);
-  toast.classList.remove('show');
-  toastUndo.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-}
 
-function showToast(message, options = {}) {
-  if (!toast) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  toastUndo.hidden = !options.onUndo;
-  toastUndo.onclick = options.onUndo ? () => {
-    const fn = options.onUndo;
-    hideToast();
-    fn();
-  } : null;
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(hideToast, durationMs);
-}
-
-// Defensive global error escape hatch.
-function installErrorEscape() {
-  const recover = () => {
-    showToast('Unexpected error occurred. Resetting form may help.', {
-      durationMs: 6000,
-      onUndo: () => {
-        try { localStorage.removeItem(STORAGE_KEY); } catch {}
-        form = { ...DEFAULT_FORM, moveOutDate: localIsoDate() };
-        writeFormToInputs();
-        render();
-        showToast('Form reset to defaults');
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
       }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
+  };
+
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'en';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
+
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.en || {};
+  }
+
+  function formatUsdFromCents(cents, compact = false) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const dollars = n / 100;
+    const isWhole = n % 100 === 0;
+    const minFrac = compact && isWhole ? 0 : 2;
+    return '$' + dollars.toLocaleString('en-US', {
+      minimumFractionDigits: minFrac,
+      maximumFractionDigits: 2
     });
-    if (toastUndo) toastUndo.textContent = 'Reset';
-  };
-  window.addEventListener('error', recover);
-  window.addEventListener('unhandledrejection', recover);
-}
-
-function localIsoDate(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function parseIsoDate(str) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(str || ''))) return null;
-  const [y, m, d] = str.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
-  return dt;
-}
-
-function addStatutoryDays(startDate, count, dayType) {
-  const dt = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-  if (dayType === 'business') {
-    let added = 0;
-    while (added < count) {
-      dt.setDate(dt.getDate() + 1);
-      const day = dt.getDay();
-      if (day !== 0 && day !== 6) added++;
-    }
-    return dt;
-  }
-  dt.setDate(dt.getDate() + count);
-  return dt;
-}
-
-function formatLongDate(date) {
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
-function formatMoney(amount) {
-  return '$' + Math.max(0, Number(amount) || 0).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-}
-
-function diffCalendarDays(fromDate, toDate) {
-  const a = Date.UTC(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
-  const b = Date.UTC(toDate.getFullYear(), toDate.getMonth(), toDate.getDate());
-  return Math.round((b - a) / 86400000);
-}
-
-function computeLawOutcome(law, form, today = new Date()) {
-  const deposit = Math.max(0, Number(form.depositPaid) || 0);
-  const returned = Math.min(deposit, Math.max(0, Number(form.amountReturned) || 0));
-  const unreturned = Math.max(0, deposit - returned);
-
-  let effectiveDays = law.days;
-  if (law.code === 'FL' && form.statementStatus !== 'none') effectiveDays = law.altDays || 30;
-  if (law.code === 'MT' && form.statementStatus !== 'none') effectiveDays = law.days;
-  if (law.code === 'MT' && form.statementStatus === 'none') effectiveDays = law.altDays || 10;
-
-  const moveDate = parseIsoDate(form.moveOutDate);
-  const deadline = moveDate ? addStatutoryDays(moveDate, effectiveDays, law.dayType) : null;
-  const daysDelta = deadline ? diffCalendarDays(today, deadline) : null;
-
-  let maxClaim = unreturned;
-  if (unreturned > 0) {
-    if (law.extraMultiplier) {
-      // States like CA/AZ/NY/KS where statutory penalty is on top of actual balance/deposit.
-      const baseForPenalty = law.code === 'CA' || law.code === 'NY' ? deposit : unreturned;
-      maxClaim = unreturned + baseForPenalty * law.extraMultiplier + (law.flatBonus || 0);
-    } else {
-      const multTotal = unreturned * (law.totalMultiplier || 1);
-      if (law.code === 'LA') {
-        maxClaim = unreturned + Math.max(300, unreturned * 2);
-      } else {
-        maxClaim = multTotal + (law.flatBonus || 0);
-      }
-    }
   }
 
-  return {
-    effectiveDays,
-    moveDate,
-    deadline,
-    daysDelta,
-    deposit,
-    returned,
-    unreturned,
-    maxClaim
-  };
-}
-
-function buildDemandLetter(law, form, outcome, today = new Date()) {
-  const todayStr = formatLongDate(today);
-  const tenant = form.tenantName.trim() || '[Your Full Name]';
-  const landlord = form.landlordName.trim() || '[Landlord / Property Management Name]';
-  const propAddr = form.propertyAddress.trim() || '[Rental Property Address]';
-  const fwdAddr = form.forwardingAddress.trim() || '[Your Forwarding Mailing Address]';
-  const moveStr = outcome.moveDate ? formatLongDate(outcome.moveDate) : '[Move-Out Date]';
-  const deadlineStr = outcome.deadline ? formatLongDate(outcome.deadline) : '[Statutory Deadline Date]';
-  const cureWindow = form.cureWindow || '10 business days';
-  const disputeNote = form.disputeReason.trim();
-
-  const statusLine = outcome.daysDelta !== null && outcome.daysDelta < 0
-    ? `That ${outcome.effectiveDays}-${law.dayType}-day statutory deadline expired on ${deadlineStr} (${Math.abs(outcome.daysDelta)} day${Math.abs(outcome.daysDelta) === 1 ? '' : 's'} ago).`
-    : `Under ${law.statute}, the statutory ${outcome.effectiveDays}-${law.dayType}-day return deadline is ${deadlineStr}.`;
-
-  let statementParagraph = '';
-  if (form.statementStatus === 'none') {
-    statementParagraph = `To date, I have not received the remaining balance of ${formatMoney(outcome.unreturned)} nor a legally compliant itemized statement of deductions with supporting documentation.`;
-  } else if (form.statementStatus === 'late') {
-    statementParagraph = `The itemized statement was delivered after the statutory deadline of ${deadlineStr}. Under ${law.name} law (${law.statute}), failure to provide timely itemization forfeits the right to withhold deductions from the ${formatMoney(outcome.deposit)} deposit.`;
-  } else {
-    statementParagraph = `I dispute the deductions claimed against my ${formatMoney(outcome.deposit)} security deposit${disputeNote ? ` (${disputeNote})` : ''}. Normal wear and tear and unsubstantiated charges may not lawfully be withheld under ${law.statute}.`;
+  function formatDays(n, shortMode = false) {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return '—';
+    if (currentLang === 'zh-TW') return shortMode ? `${num} 天` : `${num} 個日曆天`;
+    if (currentLang === 'es') return shortMode ? `${num} días` : `${num} días calendario`;
+    return shortMode ? `${num} days` : `${num} calendar days`;
   }
 
-  const fwdLine = form.forwardingStatus === 'yes'
-    ? `My written forwarding address was previously provided. Please remit payment in full to:`
-    : `Please treat this letter as formal written notice of my forwarding address. Please remit payment in full to:`;
-
-  return [
-    `${todayStr}`,
-    ``,
-    `VIA CERTIFIED MAIL (RETURN RECEIPT REQUESTED) & EMAIL`,
-    ``,
-    `To: ${landlord}`,
-    `Re: Formal Demand for Return of Security Deposit — ${propAddr}`,
-    `Statute: ${law.statute} (${law.name})`,
-    ``,
-    `Dear ${landlord}:`,
-    ``,
-    `I vacated the rental premises at ${propAddr} and surrendered possession on ${moveStr}. At the start of my tenancy, I paid a security deposit of ${formatMoney(outcome.deposit)}. To date, ${formatMoney(outcome.returned)} has been returned, leaving an unreturned balance of ${formatMoney(outcome.unreturned)}.`,
-    ``,
-    `Under ${law.name} law (${law.statute}), a landlord must return the security deposit or deliver a compliant itemized written accounting within ${law.deadlineRule}. ${statusLine}`,
-    ``,
-    statementParagraph,
-    ``,
-    `STATUTORY REMEDIES & PENALTIES: Please be advised that under ${law.statute}, wrongful or bad-faith retention of a security deposit exposes a landlord to statutory damages (${law.penaltyLabel})${outcome.unreturned > 0 ? ` — up to ${formatMoney(outcome.maxClaim)} in potential recovery` : ''} plus court costs and reasonable attorney fees where authorized by law.`,
-    ``,
-    `${fwdLine}`,
-    `${tenant}`,
-    `${fwdAddr}`,
-    ``,
-    `Please send a check or electronic transfer for ${formatMoney(outcome.unreturned)} within ${cureWindow} of your receipt of this notice. If full payment is not received by that date, I am prepared to pursue all available legal remedies in Small Claims Court without further notice.`,
-    ``,
-    `Sincerely,`,
-    ``,
-    `${tenant}`
-  ].join('\n');
-}
-
-const DEFAULT_FORM = {
-  stateCode: 'CA',
-  moveOutDate: '',
-  depositPaid: '2500',
-  amountReturned: '0',
-  statementStatus: 'none',
-  forwardingStatus: 'yes',
-  tenantName: '',
-  landlordName: '',
-  propertyAddress: '',
-  forwardingAddress: '',
-  cureWindow: '10 business days',
-  disputeReason: ''
-};
-
-let form = { ...DEFAULT_FORM, moveOutDate: localIsoDate() };
-let lastSavedSnapshot = null;
-
-function readSavedState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== SCHEMA_VERSION) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeSavedState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...form }));
-  } catch {}
-}
-
-function hasUnsavedDraft() {
-  return Boolean(form.tenantName.trim() || form.landlordName.trim() || form.propertyAddress.trim());
-}
-
-const stateMap = new Map(STATES_LAW.map(s => [s.code, s]));
-
-function populateStates(stateSelect) {
-  const sorted = [...STATES_LAW].sort((a, b) => a.name.localeCompare(b.name, 'en-US'));
-  for (const s of sorted) {
-    stateSelect.add(new Option(`${s.name} (${s.code})`, s.code));
-  }
-}
-
-function readInputsToForm() {
-  const stateSelect = el('stateSelect');
-  form.stateCode = stateMap.has(stateSelect.value) ? stateSelect.value : 'CA';
-  form.moveOutDate = el('moveOutDate').value;
-  form.depositPaid = el('depositPaid').value;
-  form.amountReturned = el('amountReturned').value;
-  form.statementStatus = el('statementStatus').value;
-  form.forwardingStatus = el('forwardingStatus').value;
-  form.tenantName = el('tenantName').value;
-  form.landlordName = el('landlordName').value;
-  form.propertyAddress = el('propertyAddress').value;
-  form.forwardingAddress = el('forwardingAddress').value;
-  form.cureWindow = el('cureWindow').value;
-  form.disputeReason = el('disputeReason').value;
-}
-
-function writeFormToInputs() {
-  el('stateSelect').value = stateMap.has(form.stateCode) ? form.stateCode : 'CA';
-  el('moveOutDate').value = form.moveOutDate;
-  el('depositPaid').value = form.depositPaid;
-  el('amountReturned').value = form.amountReturned;
-  el('statementStatus').value = form.statementStatus;
-  el('forwardingStatus').value = form.forwardingStatus;
-  el('tenantName').value = form.tenantName;
-  el('landlordName').value = form.landlordName;
-  el('propertyAddress').value = form.propertyAddress;
-  el('forwardingAddress').value = form.forwardingAddress;
-  el('cureWindow').value = form.cureWindow;
-  el('disputeReason').value = form.disputeReason;
-}
-
-function render() {
-  const law = stateMap.get(form.stateCode) || stateMap.get('CA');
-  const today = new Date();
-  const outcome = computeLawOutcome(law, form, today);
-
-  const badge = el('statusBadge');
-  badge.classList.remove('overdue', 'upcoming');
-  if (outcome.daysDelta === null) {
-    badge.textContent = 'ENTER MOVE-OUT DATE';
-  } else if (outcome.daysDelta < 0) {
-    const d = Math.abs(outcome.daysDelta);
-    badge.textContent = `OVERDUE BY ${d} DAY${d === 1 ? '' : 'S'}`;
-    badge.classList.add('overdue');
-  } else if (outcome.daysDelta === 0) {
-    badge.textContent = 'DEADLINE IS TODAY';
-    badge.classList.add('overdue');
-  } else {
-    badge.textContent = `${outcome.daysDelta} DAY${outcome.daysDelta === 1 ? '' : 'S'} REMAINING`;
-    badge.classList.add('upcoming');
+  function addDaysIsoUtc(iso, days) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+    if (!m || !Number.isInteger(days)) return '—';
+    const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+    if (Number.isNaN(dt.getTime())) return '—';
+    return `${String(dt.getUTCFullYear()).padStart(4, '0')}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
   }
 
-  el('statuteCite').textContent = law.statute;
-  el('deadlineDate').textContent = outcome.deadline ? formatLongDate(outcome.deadline) : '—';
-  el('deadlineWindow').textContent = `${outcome.effectiveDays} ${law.dayType} days`;
-  el('unreturnedBalance').textContent = formatMoney(outcome.unreturned);
-  el('balanceNote').textContent = `of ${formatMoney(outcome.deposit)} deposit`;
-  el('maxClaim').textContent = formatMoney(outcome.maxClaim);
-  el('penaltyRule').textContent = law.penaltyLabel;
-  el('penaltyDetail').textContent = law.penaltySummary;
-  el('stateNote').textContent = `Rule note: ${law.notes}`;
-
-  const fwdAlert = el('forwardingAlert');
-  if (law.forwardingRequired && form.forwardingStatus === 'no') {
-    fwdAlert.hidden = false;
-    fwdAlert.textContent = `${law.name} strictly requires a written forwarding address to trigger the return clock or statutory penalties. Send your address in writing immediately.`;
-  } else {
-    fwdAlert.hidden = true;
-    fwdAlert.textContent = '';
-  }
-
-  el('letterPreview').textContent = buildDemandLetter(law, form, outcome, today);
-}
-
-function applyHashState() {
-  const hash = location.hash.replace(/^#/, '');
-  if (!hash) return false;
-  const params = new URLSearchParams(hash);
-  const st = (params.get('state') || '').toUpperCase();
-  if (stateMap.has(st)) {
-    form.stateCode = st;
-    return true;
-  }
-  return false;
-}
-
-function init() {
-  dialog = document.querySelector('dialog');
-  toast = el('toast');
-  toastText = el('toastText');
-  toastUndo = el('toastUndo');
-  installErrorEscape();
-  el('version').textContent = RELEASE;
-  document.documentElement.lang = 'en';
-  document.documentElement.dir = 'ltr';
-
-  const fb = el('feedback');
-  if (fb) {
-    const params = new URLSearchParams({ app: 'us-deposit-law', v: RELEASE, lang: 'en' });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-
-  populateStates(el('stateSelect'));
-  const saved = readSavedState();
-  if (saved) {
-    for (const key of Object.keys(DEFAULT_FORM)) {
-      if (typeof saved[key] === 'string') form[key] = saved[key];
-    }
-  }
-  if (!form.moveOutDate) form.moveOutDate = localIsoDate();
-  applyHashState();
-  writeFormToInputs();
-  render();
-
-  const inputs = [
-    'stateSelect', 'moveOutDate', 'depositPaid', 'amountReturned',
-    'statementStatus', 'forwardingStatus', 'tenantName', 'landlordName',
-    'propertyAddress', 'forwardingAddress', 'cureWindow', 'disputeReason'
-  ];
-  for (const id of inputs) {
-    const node = el(id);
-    const onUpdate = () => {
-      readInputsToForm();
-      writeSavedState();
-      render();
-    };
-    node.addEventListener('input', onUpdate);
-    node.addEventListener('change', onUpdate);
-  }
-
-  el('help').onclick = () => dialog.showModal();
-  window.addEventListener('keydown', e => {
-    if (e.key === '?' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
-      e.preventDefault();
-      if (!dialog.open) dialog.showModal();
-    }
-  });
-  window.addEventListener('hashchange', () => {
-    if (applyHashState()) {
-      writeFormToInputs();
-      render();
-    }
-  });
-
-  el('loadSample').onclick = () => {
-    const sampleDate = new Date();
-    sampleDate.setDate(sampleDate.getDate() - 32);
-    form = {
-      stateCode: 'CA',
-      moveOutDate: localIsoDate(sampleDate),
-      depositPaid: '2800',
-      amountReturned: '0',
-      statementStatus: 'none',
-      forwardingStatus: 'yes',
-      tenantName: 'Jordan Taylor',
-      landlordName: 'Oakridge Property Management',
-      propertyAddress: '1420 Maple Ave, Apt 4B, Sacramento, CA 95814',
-      forwardingAddress: '890 Pine St, Apt 2A, Sacramento, CA 95811',
-      cureWindow: '10 business days',
-      disputeReason: ''
-    };
-    writeFormToInputs();
-    writeSavedState();
+  function setLang(lang, persist = true) {
+    currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
     render();
-    showToast('Sample CA overdue dispute loaded');
-  };
+  }
 
-  el('resetForm').onclick = () => {
-    undoSnapshot = { ...form };
-    form = { ...DEFAULT_FORM, moveOutDate: localIsoDate() };
-    writeFormToInputs();
-    writeSavedState();
-    render();
-    toastUndo.textContent = 'Undo';
-    showToast('Form cleared', {
-      durationMs: 4500,
-      onUndo: () => {
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
+
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
+
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
+
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
         if (!undoSnapshot) return;
-        form = { ...undoSnapshot };
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
         undoSnapshot = null;
-        writeFormToInputs();
-        writeSavedState();
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
         render();
-        showToast('Previous draft restored');
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
+
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
+
+    syncInputsToDom();
+    renderAlerts();
+
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msCapVal', 'msExcessVal', 'msDeadlineVal',
+      'kpiExcessVal', 'kpiMaxCapVal', 'kpiDeadlineVal', 'kpiPenaltyVal',
+      'rowStateVal', 'rowCapRuleVal', 'rowMaxDepositVal', 'rowRequestedVal',
+      'rowExcessVal', 'rowComplianceVal', 'rowDeadlineDateVal', 'rowPenaltyRuleVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
+      return;
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    const capShort = res.hasStatutoryCap ? formatUsdFromCents(res.maxDepositCents, true) : d.valNoCapShort;
+    const capFull = res.hasStatutoryCap ? formatUsdFromCents(res.maxDepositCents, false) : d.valNoCap;
+    const excessShort = formatUsdFromCents(res.unlawfulExcessCents, true);
+    const excessFull = formatUsdFromCents(res.unlawfulExcessCents, false);
+    const deadlineShort = formatDays(res.returnDeadlineDays, true);
+    const deadlineFull = formatDays(res.returnDeadlineDays, false);
+    const claimFull = formatUsdFromCents(res.maxStatutoryClaimCents, false);
+    const deadlineDate = addDaysIsoUtc(runtime.moveOutDate, Number(res.returnDeadlineDays));
+
+    const statuteMap = { CA: d.statuteCa, NY: d.statuteNy, TX: d.statuteTx };
+    const penaltyMap = { CA: d.penaltyCa, NY: d.penaltyNy, TX: d.penaltyTx };
+    const mult = Number(res.capMultiplierMonths);
+    const capRuleText = mult === 2
+      ? d.valCap2x
+      : (mult === 1 ? d.valCap1x : d.valCapNone);
+    const complianceText = res.hasStatutoryCap
+      ? (res.isDepositCompliant ? d.valCompliant : d.valUnlawful)
+      : d.valNoCap;
+    const reqParsed = Math.round(Number(String(runtime.requestedDepositUsd).replace(/,/g, '')) * 100);
+    const reqDisplay = Number.isFinite(reqParsed) ? formatUsdFromCents(reqParsed, false) : '—';
+
+    setText('msCapVal', capShort);
+    setText('msExcessVal', excessShort);
+    setText('msDeadlineVal', deadlineShort);
+
+    setText('kpiExcessVal', excessFull);
+    setText('kpiMaxCapVal', capFull);
+    setText('kpiDeadlineVal', deadlineFull);
+    setText('kpiPenaltyVal', claimFull);
+
+    setText('rowStateVal', statuteMap[runtime.state] || runtime.state);
+    setText('rowCapRuleVal', capRuleText);
+    setText('rowMaxDepositVal', capFull);
+    setText('rowRequestedVal', reqDisplay);
+    setText('rowExcessVal', excessFull);
+    setText('rowComplianceVal', complianceText);
+    setText('rowDeadlineDateVal', `${deadlineDate} (+${deadlineShort})`);
+    setText('rowPenaltyRuleVal', `${claimFull} (${penaltyMap[runtime.state] || ''})`);
+
+    const bannerMap = {
+      compliant_capped: ['status-ok', d.stCompliant],
+      unlawful_excess: ['status-danger', `${d.stExcess} (${excessFull})`],
+      no_statutory_cap: ['status-warn', d.stNoCap]
+    };
+    const [bannerCls, bannerMsg] = bannerMap[res.statusCode] || ['status-ok', complianceText];
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
+    }
+  }
+
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
+
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
+    }
+    render();
+  }
+
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    const capFull = r.hasStatutoryCap ? formatUsdFromCents(r.maxDepositCents, false) : d.valNoCap;
+    const excessFull = formatUsdFromCents(r.unlawfulExcessCents, false);
+    const claimFull = formatUsdFromCents(r.maxStatutoryClaimCents, false);
+    const deadlineDate = addDaysIsoUtc(runtime.moveOutDate, Number(r.returnDeadlineDays));
+    return [
+      d.title,
+      `${d.lblState}: ${runtime.state} | ${d.lblRent}: $${runtime.monthlyRentUsd} | ${d.lblDeposit}: $${runtime.requestedDepositUsd}`,
+      `${d.kpiMaxCap}: ${capFull} | ${d.kpiExcess}: ${excessFull} | ${d.kpiDeadline}: ${formatDays(r.returnDeadlineDays, true)} (${deadlineDate}) | ${d.kpiPenalty}: ${claimFull}`
+    ].join('\n');
+  }
+
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : (currentLang === 'es' ? 'Concepto' : 'Metric');
+    const colVal = currentLang === 'zh-TW' ? '數值' : (currentLang === 'es' ? 'Valor' : 'Value');
+    const deadlineDate = addDaysIsoUtc(runtime.moveOutDate, Number(r.returnDeadlineDays));
+    const capFull = r.hasStatutoryCap ? formatUsdFromCents(r.maxDepositCents, false) : d.valNoCap;
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblState, runtime.state],
+      [d.lblRent, runtime.monthlyRentUsd],
+      [d.lblSmallLandlord, runtime.isCaSmallLandlord],
+      [d.lblDeposit, runtime.requestedDepositUsd],
+      [d.lblMoveOut, runtime.moveOutDate],
+      [d.kpiMaxCap, capFull],
+      [d.kpiExcess, formatUsdFromCents(r.unlawfulExcessCents, false)],
+      [d.rowCompliance, r.hasStatutoryCap ? (r.isDepositCompliant ? d.valCompliant : d.valUnlawful) : d.valNoCap],
+      [d.kpiDeadline, formatDays(r.returnDeadlineDays, false)],
+      [d.rowDeadlineDate, deadlineDate],
+      [d.kpiPenalty, formatUsdFromCents(r.maxStatutoryClaimCents, false)],
+      ['statusCode', r.statusCode]
+    ];
+    shell.exportCsvFile('us-deposit-law-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && SUPPORTED_LANGS.includes(savedLang.value))
+      ? savedLang.value
+      : 'en';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
       }
     });
-  };
 
-  el('copyLetter').onclick = async () => {
-    const text = el('letterPreview').textContent || '';
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        showToast('Demand letter copied');
-        return;
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
       }
-    } catch {}
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      showToast('Demand letter copied');
-    } catch {
-      showToast('Select and copy the letter text manually');
-    }
-  };
+      render();
+    });
 
-  el('printLetter').onclick = () => {
-    try {
-      window.print();
-    } catch {
-      showToast('Use your browser Print menu (Ctrl+P / ⌘P)');
-    }
-  };
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
 
-  el('downloadLetter').onclick = () => {
-    const text = el('letterPreview').textContent || '';
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.setAttribute('href', url);
-    a.setAttribute('download', `demand-letter-${form.stateCode.toLowerCase()}.txt`);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`Saved demand-letter-${form.stateCode.toLowerCase()}.txt`);
-  };
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
 
-  el('shareResult').onclick = async () => {
-    const law = stateMap.get(form.stateCode) || stateMap.get('CA');
-    const baseUrl = location.protocol === 'file:'
-      ? 'https://peterkuo.github.io/us-deposit-law/'
-      : `${location.origin}${location.pathname}#state=${law.code}`;
-    const summary = `${law.name} Security Deposit Law (${law.statute}): ${law.deadlineRule}. Penalty: ${law.penaltyLabel}.`;
-    const shareText = `${summary}\n${baseUrl}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${law.name} Deposit Return Law`,
-          text: summary,
-          url: baseUrl
-        });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareText);
-        showToast('State law summary & link copied');
-        return;
-      }
-    } catch {}
-    showToast(`${law.code} summary ready (${law.statute})`);
-  };
-}
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
 
-if (typeof document !== 'undefined') {
-  init();
-}
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
 
-if (typeof module !== 'undefined') {
-  module.exports = { computeLawOutcome, buildDemandLetter, addStatutoryDays, parseIsoDate };
-}
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('us-deposit-law', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
 
-;(() => {
-  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
-  if (!b || b.dataset.boundShareApp) return;
-  b.dataset.boundShareApp = '1';
-  b.addEventListener('click', async () => {
-    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
-    const title = document.title || '';
-    try {
-      if (navigator.share) { await navigator.share({ title, url: u }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
-  });
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

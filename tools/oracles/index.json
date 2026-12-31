@@ -1,0 +1,1239 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "us-deposit-law",
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "3,000",
+        300000
+      ],
+      "min": "0",
+      "max": "100000000",
+      "extra": [
+        [
+          "0.01",
+          1
+        ],
+        [
+          "2500.50",
+          250050
+        ],
+        [
+          "3,000.00",
+          300000
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "12.345",
+          null
+        ]
+      ],
+      "basis": "US-DEPOSIT-USD: Strict USD parser (2 decimals / integer cents, comma grouping allowed, unsigned)"
+    },
+    "fields": {
+      "stateField": {
+        "field": "state",
+        "outputId": "returnDeadlineDays",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "NY",
+          14
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "FL",
+            null
+          ],
+          [
+            "ca",
+            null
+          ]
+        ],
+        "basis": "State jurisdiction enum (CA / NY / TX)"
+      },
+      "monthlyRentField": {
+        "field": "monthlyRentUsd",
+        "outputId": "maxDepositCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "2500",
+          250000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "-100",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "12.345",
+            null
+          ]
+        ],
+        "basis": "Monthly contractual rent in USD ($0.01..$1,000,000.00)"
+      },
+      "smallLandlordField": {
+        "field": "isCaSmallLandlord",
+        "outputId": "maxDepositCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "true",
+          600000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "yes",
+            null
+          ],
+          [
+            "1",
+            null
+          ]
+        ],
+        "basis": "CA AB 12 small landlord exception enum (false / true)"
+      },
+      "requestedDepositField": {
+        "field": "requestedDepositUsd",
+        "outputId": "unlawfulExcessCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "6000",
+          300000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "10000000.01",
+            null
+          ],
+          [
+            "99.999",
+            null
+          ]
+        ],
+        "basis": "Requested or held security deposit in USD ($0.00..$10,000,000.00)"
+      },
+      "moveOutDateField": {
+        "field": "moveOutDate",
+        "outputId": "returnDeadlineDays",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "2026-07-15",
+          21
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "2026-02-30",
+            null
+          ],
+          [
+            "06/01/2026",
+            null
+          ]
+        ],
+        "basis": "Strict UTC ISO move-out date (YYYY-MM-DD)"
+      }
+    },
+    "boundaries": {
+      "caStandardCapCliff": {
+        "field": "requestedDepositUsd",
+        "outputId": "unlawfulExcessCents",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "2999.99",
+          0
+        ],
+        "at": [
+          "3000",
+          0
+        ],
+        "after": [
+          "3000.01",
+          1
+        ],
+        "basis": "CA AB 12 1-month cap cliff at $3,000.00: <= $3,000.00 has $0 excess; $3,000.01 has $0.01 unlawful excess"
+      },
+      "caCompliantCliff": {
+        "field": "requestedDepositUsd",
+        "outputId": "isDepositCompliant",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "2999.99",
+          true
+        ],
+        "at": [
+          "3000",
+          true
+        ],
+        "after": [
+          "3000.01",
+          false
+        ],
+        "basis": "CA AB 12 compliance cliff: <= $3,000.00 compliant (true); $3,000.01 non-compliant (false)"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "O01",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "3000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 900000,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1: CA standard $3,000/mo -> 1m cap $3,000, 21d return, compliant — CA AB 12 1x $3,000 = $3,000; 21d; 3x claim = $9,000"
+      ]
+    },
+    {
+      "id": "O02",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "6000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 2,
+        "maxDepositCents": 600000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1800000,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: CA small landlord $3,000/mo -> 2m cap $6,000, 21d return, compliant — CA AB 12 small landlord 2x $3,000 = $6,000; 21d; excess $0"
+      ]
+    },
+    {
+      "id": "O03",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "2500",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "2500",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 250000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 750000,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: NY $2,500/mo -> 1m cap $2,500, 14d return, compliant — NY HSTPA 1x $2,500 = $2,500; 14d; 3x claim = $7,500"
+      ]
+    },
+    {
+      "id": "O04",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "TX",
+        "monthlyRentUsd": "2000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "4000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": false,
+        "capMultiplierMonths": 0,
+        "maxDepositCents": 0,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 30,
+        "maxStatutoryClaimCents": 1210000,
+        "statusCode": "no_statutory_cap"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 4: TX $2,000/mo -> no statutory cap, 30d return — TX no cap; 30d; bad-faith claim = $100 + 3x $4,000 = $12,100"
+      ]
+    },
+    {
+      "id": "O05",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "6000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 300000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1800000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5: CA standard $3,000/mo, requested $6,000 -> unlawful excess $3,000 — CA AB 12 cap $3,000; $6,000 - $3,000 = $3,000 unlawful excess"
+      ]
+    },
+    {
+      "id": "O06",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "2999.99",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 899997,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CLIFF: CA standard $3,000/mo, requested $2,999.99 -> $0 excess — 1 cent below CA 1-month cap -> compliant"
+      ]
+    },
+    {
+      "id": "O07",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "3000.01",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 1,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 900003,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CLIFF: CA standard $3,000/mo, requested $3,000.01 -> $0.01 unlawful excess — 1 cent above CA 1-month cap -> 1 cent unlawful excess"
+      ]
+    },
+    {
+      "id": "O08",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "4500",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 150000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1350000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CA standard $3,000/mo, requested $4,500 -> $1,500 unlawful excess — $4,500 - $3,000 = $1,500 unlawful excess"
+      ]
+    },
+    {
+      "id": "O09",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "5999.99",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 2,
+        "maxDepositCents": 600000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1799997,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CLIFF: CA small landlord $3,000/mo, requested $5,999.99 -> $0 excess — 1 cent below CA small landlord 2-month cap -> compliant"
+      ]
+    },
+    {
+      "id": "O10",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "6000.01",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 2,
+        "maxDepositCents": 600000,
+        "unlawfulExcessCents": 1,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1800003,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CLIFF: CA small landlord $3,000/mo, requested $6,000.01 -> $0.01 unlawful excess — 1 cent above CA small landlord 2-month cap -> 1 cent unlawful excess"
+      ]
+    },
+    {
+      "id": "O11",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "7500",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 2,
+        "maxDepositCents": 600000,
+        "unlawfulExcessCents": 150000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 2250000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CA small landlord $3,000/mo, requested $7,500 -> $1,500 unlawful excess — $7,500 - $6,000 = $1,500 unlawful excess"
+      ]
+    },
+    {
+      "id": "O12",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "0",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 0,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CA standard $3,000/mo, requested $0 -> compliant, $0 statutory claim — Zero deposit -> $0 excess and $0 statutory claim"
+      ]
+    },
+    {
+      "id": "O13",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "2450.75",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "3000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 245075,
+        "unlawfulExcessCents": 54925,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 900000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CA standard fractional rent $2,450.75/mo, requested $3,000 -> $549.25 excess — $3,000.00 - $2,450.75 = $549.25 (54925 cents)"
+      ]
+    },
+    {
+      "id": "O14",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "2450.75",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "5000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 2,
+        "maxDepositCents": 490150,
+        "unlawfulExcessCents": 9850,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1500000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CA small landlord fractional rent $2,450.75/mo, requested $5,000 -> $98.50 excess — $5,000.00 - $4,901.50 = $98.50 (9850 cents)"
+      ]
+    },
+    {
+      "id": "O15",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "0.01",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "1.00",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 1,
+        "unlawfulExcessCents": 99,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 300,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CA minimum rent $0.01/mo, requested $1.00 -> $0.99 unlawful excess — Min rent 1 cent -> cap 1 cent, excess 99 cents"
+      ]
+    },
+    {
+      "id": "O16",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "2500",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "2499.99",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 250000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 749997,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CLIFF: NY $2,500/mo, requested $2,499.99 -> $0 excess — 1 cent below NY 1-month cap -> compliant"
+      ]
+    },
+    {
+      "id": "O17",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "2500",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "2500.01",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 250000,
+        "unlawfulExcessCents": 1,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 750003,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "CLIFF: NY $2,500/mo, requested $2,500.01 -> $0.01 unlawful excess — 1 cent above NY 1-month cap -> 1 cent unlawful excess"
+      ]
+    },
+    {
+      "id": "O18",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "2500",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "5000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 250000,
+        "unlawfulExcessCents": 250000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 1500000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "NY ignores CA small-landlord flag: $2,500/mo, isCaSmallLandlord=true, deposit $5,000 -> $2,500 excess — NY HSTPA has no small-landlord 2x exception; cap remains 1x ($2,500)"
+      ]
+    },
+    {
+      "id": "O19",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "4200.50",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "5000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 420050,
+        "unlawfulExcessCents": 79950,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 1500000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "NY fractional rent $4,200.50/mo, requested $5,000 -> $799.50 unlawful excess — $5,000.00 - $4,200.50 = $799.50 (79950 cents)"
+      ]
+    },
+    {
+      "id": "O20",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "2500",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "0",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 250000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 0,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "NY $2,500/mo, requested $0 -> compliant, $0 statutory claim — Zero deposit in NY -> $0 excess, $0 claim"
+      ]
+    },
+    {
+      "id": "O21",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "15000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "15000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 1500000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 4500000,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "NY high rent $15,000/mo, requested $15,000 -> compliant, $45,000 willful ceiling — 1x $15,000 = $15,000; 3x willful ceiling = $45,000"
+      ]
+    },
+    {
+      "id": "O22",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "TX",
+        "monthlyRentUsd": "2000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "0",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": false,
+        "capMultiplierMonths": 0,
+        "maxDepositCents": 0,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 30,
+        "maxStatutoryClaimCents": 0,
+        "statusCode": "no_statutory_cap"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "TX $2,000/mo, requested $0 -> no cap, $0 statutory claim — Zero deposit in TX -> no $100 statutory penalty"
+      ]
+    },
+    {
+      "id": "O23",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "TX",
+        "monthlyRentUsd": "2000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "2000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": false,
+        "capMultiplierMonths": 0,
+        "maxDepositCents": 0,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 30,
+        "maxStatutoryClaimCents": 610000,
+        "statusCode": "no_statutory_cap"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "TX $2,000/mo, requested $2,000 -> no cap, $6,100 bad-faith ceiling — $100 + 3x $2,000 = $6,100"
+      ]
+    },
+    {
+      "id": "O24",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "TX",
+        "monthlyRentUsd": "2000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "10000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": false,
+        "capMultiplierMonths": 0,
+        "maxDepositCents": 0,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 30,
+        "maxStatutoryClaimCents": 3010000,
+        "statusCode": "no_statutory_cap"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "TX $2,000/mo, requested $10,000 (5x rent) -> no cap, $0 excess, $30,100 ceiling — TX imposes no statutory deposit cap; $100 + 3x $10,000 = $30,100"
+      ]
+    },
+    {
+      "id": "O25",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "TX",
+        "monthlyRentUsd": "2000",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "6000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": false,
+        "capMultiplierMonths": 0,
+        "maxDepositCents": 0,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 30,
+        "maxStatutoryClaimCents": 1810000,
+        "statusCode": "no_statutory_cap"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "TX ignores CA small-landlord flag: $2,000/mo, isCaSmallLandlord=true, deposit $6,000 -> no cap — TX has no statutory cap regardless of small-landlord toggle"
+      ]
+    },
+    {
+      "id": "O26",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "TX",
+        "monthlyRentUsd": "1850.25",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "1850.25",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": false,
+        "capMultiplierMonths": 0,
+        "maxDepositCents": 0,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 30,
+        "maxStatutoryClaimCents": 565075,
+        "statusCode": "no_statutory_cap"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "TX fractional deposit $1,850.25 -> $5,650.75 bad-faith ceiling — $100.00 + 3x $1,850.25 = $5,650.75 (565075 cents)"
+      ]
+    },
+    {
+      "id": "O27",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "TX",
+        "monthlyRentUsd": "1000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "0.01",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": false,
+        "capMultiplierMonths": 0,
+        "maxDepositCents": 0,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 30,
+        "maxStatutoryClaimCents": 10003,
+        "statusCode": "no_statutory_cap"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "TX minimum nonzero deposit $0.01 -> $100.03 bad-faith ceiling — $100.00 + 3x $0.01 = $100.03 (10003 cents)"
+      ]
+    },
+    {
+      "id": "O28",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3,500.00",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "4,250.50",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 350000,
+        "unlawfulExcessCents": 75050,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1275150,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "Grouped USD inputs: CA std $3,500.00 rent, $4,250.50 deposit -> $750.50 excess — $4,250.50 - $3,500.00 = $750.50; 3x = $12,751.50"
+      ]
+    },
+    {
+      "id": "O29",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "1000000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "1000000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 100000000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 300000000,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "MAX BOUNDARY: CA std $1,000,000 rent, $1,000,000 deposit -> compliant — Max rent $1M -> cap $1M, excess $0, 3x claim = $3M"
+      ]
+    },
+    {
+      "id": "O30",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "1000000",
+        "isCaSmallLandlord": "true",
+        "requestedDepositUsd": "2500000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 2,
+        "maxDepositCents": 200000000,
+        "unlawfulExcessCents": 50000000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 750000000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "MAX BOUNDARY: CA small landlord $1,000,000 rent, $2,500,000 deposit -> $500,000 excess — Max rent $1M x 2 = $2M cap; $2.5M - $2M = $500k excess"
+      ]
+    },
+    {
+      "id": "O31",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "3000",
+        "moveOutDate": "2026-12-20"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 0,
+        "isDepositCompliant": true,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 900000,
+        "statusCode": "compliant_capped"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "Year-end move-out date 2026-12-20 in CA -> 21-day return deadline — Move-out 2026-12-20 + 21d crosses year boundary cleanly"
+      ]
+    },
+    {
+      "id": "O32",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "3200",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "4000",
+        "moveOutDate": "2026-01-31"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 320000,
+        "unlawfulExcessCents": 80000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 1200000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "Month-end move-out date 2026-01-31 in NY -> 14-day return deadline — NY $4,000 - $3,200 = $800 excess; 14d return"
+      ]
+    },
+    {
+      "id": "O33",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2024-07-01",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "CA",
+        "monthlyRentUsd": "3000",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "5000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 300000,
+        "unlawfulExcessCents": 200000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 21,
+        "maxStatutoryClaimCents": 1500000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "WINDOW START 2024-07-01: CA AB 12 effective date active — CA AB 12 effective window start 2024-07-01"
+      ]
+    },
+    {
+      "id": "O34",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-12-31",
+      "ruleVersion": "us-deposit-law-2024-2026",
+      "input": {
+        "state": "NY",
+        "monthlyRentUsd": "2500",
+        "isCaSmallLandlord": "false",
+        "requestedDepositUsd": "3000",
+        "moveOutDate": "2026-06-01"
+      },
+      "expected": {
+        "hasStatutoryCap": true,
+        "capMultiplierMonths": 1,
+        "maxDepositCents": 250000,
+        "unlawfulExcessCents": 50000,
+        "isDepositCompliant": false,
+        "returnDeadlineDays": 14,
+        "maxStatutoryClaimCents": 900000,
+        "statusCode": "unlawful_excess"
+      },
+      "sourceRefs": [
+        "https://selfhelp.courts.ca.gov/guide-security-deposits-california"
+      ],
+      "derivation": [
+        "WINDOW END 2026-12-31: NY HSTPA active through 2026-12-31 — Effective window end 2026-12-31 active"
+      ]
+    }
+  ]
+}
